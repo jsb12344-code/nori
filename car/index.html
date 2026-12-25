@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#9ad67f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="자동차 놀이">
-<meta name="app-ver" content="abe200a03f">
+<meta name="app-ver" content="1d141382d4">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -568,16 +568,16 @@ function onTap(e, fn) {
 }
 /* 끌기 */
 function onDrag(e, { can = () => true, start, drop, tap }) {
-  let id = null, x0, y0, moved;
+  let id = null, x0, y0, o0, moved; const at = () => { const p = (e.offsetParent || app).getBoundingClientRect(); return [p.left + e.offsetLeft, p.top + e.offsetTop]; };
   const reset = () => { e.style.transition = 'transform .3s'; e.style.transform = ''; e.style.zIndex = ''; };
   e.addEventListener('pointerdown', v => {
     if (!can() || (activePtr !== null && activePtr !== v.pointerId)) return; v.preventDefault();
-    activePtr = id = v.pointerId; try { e.setPointerCapture(id); } catch (_) {} x0 = v.clientX; y0 = v.clientY; moved = false;
+    activePtr = id = v.pointerId; try { e.setPointerCapture(id); } catch (_) {} x0 = v.clientX; y0 = v.clientY; o0 = at(); moved = false;
     e.style.transition = 'none'; e.style.zIndex = 50; Snd.play('pick'); start && start();
   });
   e.addEventListener('pointermove', v => {
     if (v.pointerId !== id) return; const dx = v.clientX - x0, dy = v.clientY - y0; if (Math.hypot(dx, dy) > 14) moved = true;
-    e.style.transform = `translate(${dx}px,${dy}px) scale(1.08)`;
+    const o = at(); e.style.transform = `translate(${dx + o0[0] - o[0]}px,${dy + o0[1] - o[1]}px) scale(1.08)`; /* 끄는 중에 화면을 돌려도 손가락 밑에 */
   });
   e.addEventListener('pointerup', v => { if (v.pointerId !== id) return; id = null; if (!moved) { reset(); tap && tap(); } else if (!drop(v.clientX, v.clientY)) reset(); });
   e.addEventListener('pointercancel', v => { if (v.pointerId === id) { id = null; reset(); } });
@@ -640,7 +640,7 @@ setInterval(() => {
 }, 1000);
 /* 첫 화면·차고에는 문제가 없으니, 하던 말만 마치고 끝낸다 */
 async function finishSoon() { const sc = cur; while (Voice.busy && alive(sc)) await wait(200); await wait(500); if (alive(sc) && !S.menu) endScene(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Voice.stop(); Snd.hush(); } else { if (Snd.ctx) Snd.ctx.resume(); if (Q && Q.sc === cur && !Q.done && !Q.locked && !S.menu) Q.repeat(); } }); /* 돌아오면 문제를 다시 말해 준다 */
+document.addEventListener('visibilitychange', () => { if (document.hidden) { activePtr = null; Voice.stop(); Snd.hush(); } else { if (Snd.ctx) Snd.ctx.resume(); if (Q && Q.sc === cur && !Q.done && !Q.locked && !S.menu) Q.repeat(); } }); /* 돌아오면 문제를 다시 말해 준다 */
 
 /* ===== 자동차 그림 =====
    모든 차는 300x200 칸, 오른쪽이 앞, 바닥은 y=178.
@@ -1184,14 +1184,14 @@ const countFor = lv => lv === 1 ? 3 : lv === 2 ? 4 : 5 + rnd(2);
 function gameLoop(g, bg, make) {
   const sc = playFrame(g, null, () => { if (Q && Q.sc === sc && !Q.done) Q.repeat(); });
   sc.node.style.setProperty('--bg', bg);
-  const st = $('.stage', sc.node); let qn = 0;
+  const st = $('.stage', sc.node), keep = cleanups.length; let qn = 0; /* 집, 다시 듣기 단추는 문제가 바뀌어도 그대로 둔다 */
   const next = () => {
     if (!alive(sc)) return; if (S.over) return endScene();
     const old = $('.qbox', st), box = el('qbox'); if (old) { old.classList.remove('on'); old.style.pointerEvents = 'none'; setTimeout(() => old.remove(), 420); }
-    st.append(box); cleanups.splice(0).forEach(f => f()); cleanups.push(() => clearTimeout(idleT)); onTap($('.b-home', sc.node), () => goHome()); onTap($('.b-ear', sc.node), () => { if (Q && !Q.done) Q.repeat(); });
-    const q = Q = { g, sc, box, lv: level(g), wrongs: 0, done: false, bad: new Set(), tags: [], prompt: [], hint: [], nudge() {},
+    st.append(box); cleanups.splice(keep).forEach(f => f()); cleanups.push(() => clearTimeout(idleT));
+    const q = Q = { g, sc, box, lv: level(g), wrongs: 0, wrongAt: 0, done: false, bad: new Set(), tags: [], prompt: [], hint: [], nudge() {},
       repeat() { say(this.prompt); arm(); },
-      wrong(hint, tag) { if (this.done) return; this.wrongs++; if (tag) this.bad.add(tag); noteWrong(g); if (this.wrongs === 1) say(hint || this.hint); else { say(hint ? [].concat(hint) : [LOOK]); this.nudge(); } arm(); },
+      wrong(hint, tag) { const now = Date.now(); if (this.done || now - this.wrongAt < 1000) return; /* 톡톡 두 번 누른 것은 한 번으로 친다 */ this.wrongAt = now; this.wrongs++; if (tag) this.bad.add(tag); noteWrong(g); if (this.wrongs === 1) say(hint || this.hint); else { say(hint ? [].concat(hint) : [LOOK]); this.nudge(); } arm(); },
       async right(praise, during, ms = 900) {
         if (this.done) return; this.done = true; clearTimeout(idleT); noteRight(g, !this.wrongs);
         for (const t of this.tags) record(g, [t], this.tagged ? !this.bad.has(t) : !this.wrongs);

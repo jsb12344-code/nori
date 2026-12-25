@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; media-src blob: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#a6d8f7">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="숫자 놀이">
+<meta name="app-ver" content="ee0f93f4bb">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>주한이의 숫자 놀이</title>
+<style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#a6d8f7;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#2b3040;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+#app{position:fixed;inset:0;touch-action:none}
+.scr{position:absolute;inset:0;opacity:0;transition:opacity .45s;overflow:hidden}
+.scr.on{opacity:1}
+svg{display:block;overflow:visible}
+.car{width:100%;height:100%}
+.ln{vector-effect:none}
+
+/* 둥근 큰 단추 */
+.btn{width:88px;height:88px;border-radius:28px;background:#fff;border:4px solid #2b3040;box-shadow:0 5px 0 #2b3040;display:grid;place-items:center;flex:none}
+.btn svg{width:58px;height:58px}
+.btn.down{transform:translateY(4px);box-shadow:0 1px 0 #2b3040}
+
+/* 놀이 화면 틀 */
+.play{display:flex;background:var(--bg,#e9eef5)}
+.rail{flex:none;width:112px;padding:14px 0 10px 12px;display:flex;flex-direction:column;gap:20px;align-items:center}
+.rail .juhan{width:104px;margin-top:auto}
+.stage{flex:1;position:relative;min-width:0;min-height:0}
+@media (max-height:520px){.rail{width:98px;padding:8px 0 4px 6px;gap:14px}.btn{width:82px;height:82px}.rail .juhan{width:86px}}
+@media (orientation:portrait){.play{flex-direction:column}.rail{width:auto;flex-direction:row;height:108px;padding:10px 14px 8px}.rail .juhan{margin:0 0 0 auto;width:86px;height:88px}}
+
+/* 보기 카드 */
+.grid{position:absolute}
+.card{position:absolute;border-radius:26px;background:#fff;border:4px solid #c9d2df;box-shadow:0 5px 0 #c9d2df;display:grid;place-items:center;transition:border-color .2s,opacity .4s}
+.card .fit{position:absolute;inset:8% 6%;pointer-events:none}
+.card .fit>svg{position:absolute;inset:0;width:100%;height:100%}
+.card.small .fit>svg{inset:17% 16%;width:68%;height:68%}
+.card.right{border-color:#31ad55;box-shadow:0 5px 0 #31ad55}
+.card.dim{opacity:.4}
+.card.down{transform:translateY(4px)}
+
+/* 움직임 */
+.roll .wheel,.act .wheel{animation:spin 1.1s linear infinite}
+.roll .tread,.act .tread{animation:tread .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tread{to{stroke-dashoffset:-15}}
+.roll .bodyall{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-1.6px)}}
+.nudge{animation:nudge .8s ease-in-out 3}
+@keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-9px) rotate(-1.5deg)}75%{transform:translateX(9px) rotate(1.5deg)}}
+.happy{animation:happy .7s ease-in-out 2}
+@keyframes happy{0%,100%{transform:none}50%{transform:translateY(-10px)}}
+.blink{opacity:.95}
+.act .blink,.p-siren .blink{animation:glow 1.3s ease-in-out infinite alternate}
+@keyframes glow{to{opacity:.4}}
+.water{opacity:0}
+.eyes{animation:eye 4.6s infinite}
+@keyframes eye{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
+.arm-w{animation:wave 1.3s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+
+/* 굴착기 : 내리고 - 퍼 담고 - 들어서 - 쏟기 */
+.car-excavator.act .wheel,.car-excavator.act .tread{animation:none}
+.car-excavator.act .boom{animation:exb 5.2s ease-in-out}
+.car-excavator.act .stick{animation:exs 5.2s ease-in-out}
+.car-excavator.act .bucket{animation:exk 5.2s ease-in-out}
+@keyframes exb{0%,100%{transform:none}22%{transform:rotate(9deg)}42%{transform:rotate(9deg)}62%,82%{transform:rotate(-14deg)}}
+@keyframes exs{0%,100%{transform:none}22%{transform:rotate(-16deg)}42%{transform:rotate(12deg)}62%{transform:rotate(6deg)}82%{transform:rotate(-14deg)}}
+@keyframes exk{0%,100%{transform:none}22%{transform:rotate(-30deg)}42%{transform:rotate(38deg)}64%{transform:rotate(46deg)}82%{transform:rotate(-46deg)}}
+.p-bucket .bucket{animation:pbk 1.6s ease-in-out}
+@keyframes pbk{0%,100%{transform:none}30%{transform:rotate(-32deg)}70%{transform:rotate(40deg)}}
+.car-excavator.p-arm .stick{animation:pst 1.8s ease-in-out}
+.car-excavator.p-arm .boom{animation:pbm 1.8s ease-in-out}
+@keyframes pst{0%,100%{transform:none}50%{transform:rotate(-24deg)}}
+@keyframes pbm{0%,100%{transform:none}50%{transform:rotate(-10deg)}}
+/* 덤프트럭 */
+.car-dump.act .wheel{animation:none}
+.car-dump.act .bed,.car-dump.p-bed .bed{animation:bed 4.4s ease-in-out}
+@keyframes bed{0%,100%{transform:none}35%,62%{transform:rotate(-38deg)}}
+.car-dump.act .dirt{animation:dirt 4.4s ease-in}
+@keyframes dirt{0%,28%{transform:none;opacity:1}48%{transform:translateX(-90px);opacity:1}56%,92%{transform:translateX(-120px);opacity:0}100%{transform:none;opacity:1}}
+/* 소방차 */
+.car-fire.act .wheel{animation:none}
+.car-fire.act .ladder,.car-fire.p-ladder .ladder{animation:lad 5s ease-in-out}
+@keyframes lad{0%,100%{transform:none}28%,78%{transform:rotate(-22deg)}}
+.car-fire.act .water{animation:wat 5s linear}
+@keyframes wat{0%,30%{opacity:0;stroke-dashoffset:0}36%,72%{opacity:1}78%,100%{opacity:0;stroke-dashoffset:-120}}
+.p-wheel1 .wheel,.p-wheel2 .wheel,.p-wheel3 .wheel,.p-wheel4 .wheel,.p-track .wheel{animation:spin 1.1s linear 2}
+.p-track .tread{animation:tread .5s linear 4}
+.p-light .lamp{animation:lamp 1.6s ease-in-out}
+@keyframes lamp{50%{fill:#ffdf3d;filter:drop-shadow(0 0 7px #ffd84a)}}
+.p-door [data-part=door],.p-hose [data-part=hose],.p-cab [data-part=cab],.p-engine [data-part=engine]{animation:popy .9s ease-in-out}
+@keyframes popy{40%{transform:translateY(-7px)}}
+/* 레미콘 */
+.car-mixer.act .wheel{animation:none}
+.car-mixer.act .stripes,.car-mixer.p-drum .stripes,.car-mixer.roll .stripes{animation:drum 1.3s linear infinite}
+@keyframes drum{to{transform:translateX(64px)}}
+.car-mixer.act .chute,.p-chute .chute{animation:pst 2.4s ease-in-out}
+/* 불도저 */
+.car-bulldozer.act .bodyall{animation:pushy 4.4s ease-in-out}
+@keyframes pushy{0%,100%{transform:none}25%{transform:translateX(-16px)}65%{transform:translateX(26px)}}
+.car-bulldozer.act .blade{animation:bld 4.4s ease-in-out}
+@keyframes bld{0%,22%,75%,100%{transform:none}8%{transform:rotate(-13deg)}88%{transform:rotate(-11deg)}}
+.p-blade .blade{animation:pbm 1.8s ease-in-out}
+.soil,.smoke,.speed{opacity:0}
+.car-bulldozer.act .soil{animation:soil 4.4s ease-in-out}
+@keyframes soil{0%,20%{opacity:0}30%,70%{opacity:1}85%,100%{opacity:0}}
+.car-bulldozer.act .smoke,.p-pipe .smoke{animation:smk 1.5s ease-out 3}
+@keyframes smk{0%{opacity:0;transform:translateY(8px)}30%{opacity:.8}100%{opacity:0;transform:translateY(-16px)}}
+/* 크레인 */
+.car-crane.act .wheel{animation:none}
+.car-crane.act .boom,.car-crane.p-boom .boom{animation:cb 5s ease-in-out}
+.car-crane.act .hookw,.car-crane.p-boom .hookw{animation:ch 5s ease-in-out}
+@keyframes cb{0%,100%{transform:none}35%,65%{transform:rotate(-17deg)}}
+@keyframes ch{0%,100%{transform:none}35%,65%{transform:rotate(17deg)}}
+.car-crane.p-hook .hookw{animation:sway 2.4s ease-in-out;transform-origin:240px 18px}
+@keyframes sway{0%,100%{transform:none}25%{transform:rotate(16deg)}70%{transform:rotate(-14deg)}}
+/* 지게차 */
+.car-forklift.act .wheel{animation:none}
+.car-forklift.act .fork,.p-fork .fork,.p-box .fork,.p-mast .fork{animation:frk 4.6s ease-in-out}
+@keyframes frk{0%,100%{transform:none}35%,65%{transform:translateY(-66px)}}
+/* 경찰차, 스포츠카, 경주용 차 */
+.act .b2,.p-siren .b2{animation-direction:alternate-reverse}
+.car-police.act .bodyall{animation:bob .4s ease-in-out infinite alternate}
+.car-sports.act .bodyall,.car-race.act .bodyall{animation:zoom 3s ease-in-out}
+@keyframes zoom{0%,100%{transform:none}18%{transform:translateX(-14px)}45%,70%{transform:translateX(20px)}}
+.car-sports.act .wheel,.car-race.act .wheel{animation-duration:.55s}
+.car-sports.act .speed,.car-race.act .speed{animation:spd 3s ease-in-out}
+@keyframes spd{0%,22%,82%,100%{opacity:0}40%,65%{opacity:.9}}
+.car-sports.p-door .sdoor{animation:sdoor 2.4s ease-in-out}
+@keyframes sdoor{0%,100%{transform:none}35%,65%{transform:rotate(38deg)}}
+.p-wing [data-part=wing],.p-nose [data-part=nose],.p-driver [data-part=driver],.p-seat [data-part=seat],.p-roof [data-part=roof],.p-window [data-part=window],.p-hopper [data-part=hopper]{animation:popy .9s ease-in-out}
+
+
+/* 첫 화면 */
+.home{background:#a6d8f7}
+.home>svg.mat{position:absolute;inset:0;width:100%;height:100%}
+.place{cursor:pointer}
+.place .plate{transition:transform .2s}
+.choo{animation:choo 7s cubic-bezier(.2,.7,.3,1) 1}
+@keyframes choo{from{transform:translateX(1100px)}}
+.gear{position:absolute;right:14px;bottom:14px;width:84px;height:84px;border-radius:50%;background:#ffffffc9;display:grid;place-items:center;z-index:5}
+.gear svg{width:84px;height:84px}
+.gear .ring{stroke-dasharray:239;stroke-dashoffset:239}
+.gear.hold .ring{transition:stroke-dashoffset 3s linear;stroke-dashoffset:0}
+.start{background:#a6d8f7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh}
+.start h1{font-size:clamp(30px,6.4vmin,62px);font-weight:900;letter-spacing:-.03em;text-align:center}
+.start .hero{position:relative;width:min(82vw,78vh);aspect-ratio:1.5}
+.start .hero .nums{position:absolute;left:0;top:0;width:100%;height:36%}
+.start .hero .juhan{position:absolute;width:38%;left:28%;top:28%}
+.start .hero .topbox{position:absolute;left:0;right:0;bottom:0;height:46%}
+.start .go{width:132px;height:112px;border-radius:36px;background:#31ad55}
+.start .go svg{width:72px;height:72px}
+@media (max-height:440px){.start{gap:6px}.start .hero{width:min(60vw,72vh)}.start .go{height:88px;border-radius:30px}.start .go svg{width:60px;height:60px}}
+
+/* 놀이 공통 */
+.qbox{position:absolute;inset:0;opacity:0;transition:opacity .4s}
+.qbox.on{opacity:1}
+.haul .dirt{display:none}.haul .bedwall{fill-opacity:.32}
+.ground2{position:absolute;left:-140px;right:0;background:#d9b57c;border-top:4px solid #2b3040}
+.truck,.item,.tray,.gobtn{position:absolute}
+.item{display:grid;place-items:center;touch-action:none;cursor:grab}
+.item svg{width:90%;height:90%;pointer-events:none}
+.gone{visibility:hidden}
+.gobtn{background:#31ad55}
+.tray{border-radius:26px;background:#fff9;border:4px dashed #d3a679}
+g.nudge{transform-box:fill-box;transform-origin:center}
+.happy1{animation:happy .6s ease-in-out 1}
+
+/* 부모 메뉴 */
+.menu{position:absolute;inset:0;z-index:100;background:#f3f5f9;display:flex;flex-direction:column;touch-action:auto;font-size:17px;line-height:1.55}
+.mhead{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#2b3040;color:#fff;flex-wrap:wrap}
+.mhead h2{font-size:20px}.mhead nav{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.mhead button{padding:9px 14px;border-radius:12px;min-height:44px}.mhead nav .on{background:#fff;color:#2b3040;font-weight:700}
+.mclose{background:#ffc71f;color:#2b3040;font-weight:700}
+.mbody{flex:1;overflow:auto;padding:18px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.mbody section{max-width:820px;margin:0 auto 22px}.mbody h3{font-size:19px;margin-bottom:8px}.mbody p{margin:8px 0;color:#4a5468}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button,.mbtn{min-height:48px;padding:0 20px;border-radius:14px;background:#fff;border:2px solid #c3ccda;font-weight:600}
+.seg .on{background:#2583ea;border-color:#2583ea;color:#fff}
+.volrow{display:flex;gap:16px;align-items:center}.volrow input{flex:1;max-width:420px;height:44px;accent-color:#2583ea}
+.mbody select{font:inherit;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid #c3ccda;background:#fff;max-width:100%;color:inherit}
+.recs,.hard{list-style:none;padding:0;margin-top:12px}
+.recs li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #d9dfe9}.recs span{flex:1 1 260px}
+.recs button{min-height:44px;min-width:58px;padding:0 12px;border-radius:12px;background:#fff;border:2px solid #c3ccda}
+.recs .d{visibility:hidden}.recs .has .d{visibility:visible}.recs .has span::before{content:"● ";color:#31ad55}.recs .rec .r{background:#e8393f;border-color:#e8393f;color:#fff}
+.warn{color:#b3261e!important;font-weight:600}.warn:empty{display:none}
+.hard li{display:grid;grid-template-columns:100px 1fr 120px 110px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #d9dfe9}
+.hard em,.talk em{font-style:normal;color:#5b6376;font-size:15px}.hard i{height:10px;border-radius:5px;background:#dde3ec;overflow:hidden}.hard u{display:block;height:100%;background:#ff8629}
+.lvs{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:8px}.lvs li{padding:6px 14px;border-radius:12px;background:#e4e9f1}
+.hard+.mbtn{margin-top:16px}
+.talk{background:#fff;border:2px solid #d9dfe9;border-radius:16px;padding:12px 16px;margin-top:10px;font-size:18px;font-weight:600}.talk em{display:block;font-weight:400}.talk.now{border-color:#31ad55}
+@media (max-width:560px){.mhead nav{order:3;flex-basis:100%}.mhead h2{flex:1}.hard li{grid-template-columns:1fr auto}.hard i{display:none}.hard em{grid-column:1/-1;margin-bottom:-10px}}
+
+/* 끝 화면 */
+.end{background:#a9d8f5;transition:opacity .45s,background 2.4s}
+.end.night{background:#26305a}
+.eroad{position:absolute;left:0;right:0;bottom:0;height:22%;background:#6a7284;border-top:4px solid #2b3040;z-index:1}
+.egar{position:absolute;right:5%;bottom:20%;width:min(40%,62vh);height:min(52%,46vw);z-index:0}
+.ein{position:absolute;inset:18% 0 0;background:#3a4157;border:5px solid #2b3040;border-radius:8px 8px 0 0}
+.eroof{position:absolute;left:-5%;right:-5%;top:0;height:21%;background:#2583ea;border:5px solid #2b3040;border-radius:22px 22px 6px 6px;z-index:2}
+.edoor{position:absolute;inset:20% 5px 0;background:repeating-linear-gradient(#8b98af 0 14px,#a9b5c9 14px 28px);clip-path:inset(0 0 100% 0);transition:clip-path 1.6s ease-in-out;z-index:4}
+.shut .edoor{clip-path:inset(0)}
+.ecars{position:absolute;left:0;top:0;bottom:0;right:5%;overflow:hidden;z-index:2;transition:opacity 1.4s}
+.shut .ecars{opacity:0}
+.ecar{position:absolute;bottom:17%}
+.room{position:absolute;inset:0;opacity:0;transition:opacity 2.2s;z-index:5;background:#33407a}.night .room{opacity:1}
+.room>svg{position:absolute;inset:0;width:100%;height:100%}
+.etalk{position:absolute;left:16px;right:112px;bottom:14px;z-index:6;color:#fff;font-size:16px;opacity:0;transition:opacity 1.5s;text-align:center}.fin1 .etalk{opacity:.9}
+.end .gear{z-index:7}
+.etalk{left:50%;right:auto;translate:-50% 0;width:max-content;max-width:calc(100% - 230px);padding:8px 16px;border-radius:14px;background:#1d2550}
+
+/* 부모 메뉴 : 목소리 고르기 */
+.voices{list-style:none;padding:0;display:grid;gap:10px}
+.voices li{display:flex;gap:10px;align-items:stretch}
+.vpick{flex:1;min-width:0;min-height:68px;display:flex;align-items:center;gap:14px;padding:10px 16px;text-align:left;border-radius:16px;background:#fff;border:2px solid #c3ccda}
+.vpick i{flex:none;width:26px;height:26px;border-radius:50%;border:3px solid #9aa6b8;background:#fff}
+.vpick span{flex:1;min-width:0}.vpick b{display:block;font-size:18px}.vpick small{display:block;font-size:15px;color:#5b6376}
+.vpick em{flex:none;font-style:normal;font-size:15px;font-weight:700;color:#1767bd}
+.voices .on .vpick{border-color:#2583ea;background:#eaf3fe;box-shadow:0 0 0 1px #2583ea}.voices .on i{border-color:#2583ea;background:radial-gradient(#2583ea 0 45%,#fff 50%)}
+.voices .load .vpick{border-color:#2583ea;border-style:dashed}
+.vtry{flex:none;min-width:116px}
+.mbody .vwarn{color:#b3261e;font-weight:600}.vwarn:empty{display:none}
+@media (max-width:560px){.vpick{flex-wrap:wrap;gap:4px 12px;padding:10px 12px}.vpick span{flex:1 1 0}.vpick em{flex-basis:100%;padding-left:38px}.vpick em:empty{display:none}.vtry{min-width:0;padding:0 12px}}
+
+/* 더 많은 차 */
+.car-wheelex.act .wheel,.car-ladder.act .wheel,.car-garbage.act .wheel,.car-tow.act .wheel,.car-loader.act .wheel{animation:none}
+.car-wheelex.act .boom{animation:exb 5.2s ease-in-out}.car-wheelex.act .stick{animation:exs 5.2s ease-in-out}.car-wheelex.act .bucket{animation:exk 5.2s ease-in-out}
+.car-wheelex.p-arm .stick{animation:pst 1.8s ease-in-out}.car-wheelex.p-arm .boom{animation:pbm 1.8s ease-in-out}
+.car-roller.act .bodyall{animation:pushy 4.4s ease-in-out}.flat,.sdirt,.beam{opacity:0}.car-roller.act .flat{animation:soil 4.4s ease-in-out}
+.car-roller.act .wheel{animation-duration:2.6s}.p-roll .wheel{animation:spin 2s linear 1}
+.car-loader.act .lift,.car-loader.p-arm .lift,.car-loader.p-bucket .lift{animation:lft 5s ease-in-out}.car-loader.act .scoop,.car-loader.p-bucket .scoop{animation:scp 5s ease-in-out}.car-loader.act .sdirt{animation:sdr 5s ease-in-out}
+@keyframes lft{0%,18%,100%{transform:none}48%,78%{transform:rotate(-46deg)}}
+@keyframes scp{0%{transform:none}18%{transform:rotate(-14deg)}48%,60%{transform:rotate(22deg)}74%,80%{transform:rotate(78deg)}100%{transform:none}}
+@keyframes sdr{0%,14%{opacity:0}22%,64%{opacity:1}74%,100%{opacity:0}}
+.car-tower.act .trolley,.car-tower.p-jib .trolley{animation:trl 5s ease-in-out}
+@keyframes trl{0%,100%{transform:none}35%{transform:translateX(56px)}72%{transform:translateX(-36px)}}
+.car-tower.act .beam{animation:sdr 5s ease-in-out}.car-tower.p-hook .trolley{animation:popy 1.2s ease-in-out}
+.car-ladder.act .lad2,.car-ladder.p-ladder .lad2,.car-ladder.p-basket .lad2{animation:ld2 5.2s ease-in-out}.car-ladder.act .ext,.car-ladder.p-ladder .ext,.car-ladder.p-basket .ext{animation:ext 5.2s ease-in-out}.car-ladder.act .bsk,.car-ladder.p-ladder .bsk,.car-ladder.p-basket .bsk{animation:bsk 5.2s ease-in-out}
+@keyframes ld2{0%,100%{transform:none}30%,76%{transform:rotate(-32deg)}}
+@keyframes ext{0%,28%,82%,100%{transform:none}50%,66%{transform:translateX(26px)}}
+@keyframes bsk{0%,100%{transform:none}30%,76%{transform:rotate(32deg)}}
+.car-garbage.act .gate,.p-gate .gate{animation:gt 4.6s ease-in-out}
+@keyframes gt{0%,82%,100%{transform:none}24%,56%{transform:rotate(48deg)}}
+.bag{opacity:0}.car-garbage.act .bag{animation:bg 4.6s ease-in-out}
+@keyframes bg{0%,8%{opacity:0;transform:none}16%,28%{opacity:1;transform:none}52%{opacity:1;transform:translate(52px,-46px)}58%,100%{opacity:0;transform:translate(58px,-46px)}}
+.car-tow.act .towarm,.car-tow.p-arm .towarm{animation:tw 4.6s ease-in-out}.car-tow.act .thook,.car-tow.p-arm .thook{animation:th 4.6s ease-in-out}
+@keyframes tw{0%,100%{transform:none}30%,70%{transform:rotate(16deg)}}
+@keyframes th{0%,100%{transform:none}30%,70%{transform:rotate(-16deg)}}
+.car-tow.p-hook .thook{animation:sway 2.4s ease-in-out}
+.car-ambulance.act .bodyall{animation:bob .4s ease-in-out infinite alternate}
+.p-basket [data-part=basket],.p-weight [data-part=weight],.p-tower [data-part=tower],.p-stand [data-part=stand],.p-tank [data-part=tank],.p-stretcher [data-part=stretcher]{animation:popy .9s ease-in-out}
+.p-wheel [data-kind=wheel] .wheel{animation:spin 1.1s linear 2}
+
+/* 세어 보기 */
+.count_park{position:absolute;left:0;right:0;top:0;transition:height .5s}
+.count_truck{position:absolute;transition:all .5s}
+.count_c{position:absolute;display:grid;place-items:center;border-radius:22px;transition:left .5s,top .5s,width .5s,height .5s}
+.count_c.down{background:#ffffff80}
+.count_v{position:absolute;inset:16% 5% 4%;pointer-events:none}
+.count_park.l1 .count_c:not(.w),.count_park.l3 .count_c:not(.w){background:#c3cbd8;border:3px solid #fff;border-radius:14px}
+.count_park .count_c.on:not(.w){background:#d3efc9;border-color:#31ad55}
+.count_park.l2 .count_c:not(.w){border:3px solid transparent}
+.count_b{position:absolute;left:4%;top:4%;width:clamp(32px,30%,60px);aspect-ratio:1;border-radius:50%;background:#1f8a41;border:3px solid #fff;display:grid;place-items:center;pointer-events:none;z-index:2}
+.count_b svg{width:72%;height:72%}
+.count_c.w .count_b{left:50%;top:50%;translate:-50% -50%;width:46%}
+.count_park.ask .count_c{pointer-events:none}
+.count_hop{animation:count_hop .6s ease-in-out 1}
+@keyframes count_hop{0%,100%{transform:none}45%{transform:translateY(-9%) scale(1.05)}}
+.count_pop{animation:count_pop .45s ease-out 1}
+@keyframes count_pop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:none}}
+.count_spin{animation:spin .9s ease-in-out 1}
+
+/* 숫자 찾기 */
+.find_panel{position:absolute;border-radius:26px;background:#8791a5;border:4px solid #2b3040;display:grid;place-items:center;overflow:hidden}
+.find_panel>svg{width:88%;height:88%;position:absolute;left:6%;top:6%}
+.find_panel:has(>.num){background:#fff}
+.find_c,.dots{transform-box:fill-box;transform-origin:center}
+.find_on{animation:find_on .8s ease-in-out 1}
+@keyframes find_on{0%,100%{transform:none}40%{transform:scale(1.28)}}
+
+/* 짐 싣기 */
+.load .truck .load_sign{cursor:pointer}
+.load_slot{opacity:.28;filter:grayscale(1)}
+.load_slot path,.load_slot circle{stroke-dasharray:7 5}
+.load_slot.next{opacity:.6;animation:load_next 1.4s ease-in-out infinite alternate}
+@keyframes load_next{to{opacity:.38}}
+.load .gobtn{z-index:3}
+.load .rail{position:relative;z-index:2}
+
+/* 많고 적고 */
+.more .more_lot{background:#7c869a;border-color:#2b3040;box-shadow:0 5px 0 #2b3040;overflow:hidden}
+.more .more_lot.sample{background:#f6cf57}
+.more .more_lot.right{border-color:#31ad55;box-shadow:0 0 0 5px #31ad55}
+.more .more_lot.dim{opacity:.45}
+.more_lines{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff38 0 5px,transparent 5px 96px);transition:opacity .5s;pointer-events:none}
+.paired .more_lines{opacity:0}
+.more_car{position:absolute;pointer-events:none;transition:left .9s ease-in-out,top .9s ease-in-out,width .9s ease-in-out,height .9s ease-in-out}
+.more_car.extra::before{content:"";position:absolute;inset:-3px -4px;border-radius:16px;background:#fff3b0;border:3px solid #ffc71f}
+.more_car>svg{position:relative}
+.more_num{position:absolute;opacity:0;transition:opacity .6s .7s;background:#fff;border:3px solid #2b3040;border-radius:16px;pointer-events:none;padding:2px}
+.paired .more_num{opacity:1}
+.more_num svg{width:100%;height:100%}
+.more_net{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s .9s;z-index:3}
+.more_net.on{opacity:1}
+.more_net path{stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-dasharray:1 12;fill:none}
+
+/* 숫자 기차 */
+.train_zone{position:absolute;left:0;right:0;top:0}
+.train_row{position:static}
+.train_line{position:absolute;display:flex;transition:transform 2.6s ease-in;z-index:1}
+.train_line>*{flex:none}
+.train_line svg,.train_opt svg{pointer-events:none}
+.train_line>*>svg{width:100%;height:100%}
+.train_rail{position:absolute;left:-140px;right:-20px;background:linear-gradient(#5b6376 0 34%,transparent 0),repeating-linear-gradient(90deg,#a87442 0 14px,transparent 14px 32px)}
+.train_zone.go .train_rail{animation:train_rail .7s linear infinite}
+@keyframes train_rail{to{background-position:0 0,32px 0}}
+.train_zone.off .train_line{transform:translateX(-130vw)}
+.train_zone svg.roll .wheel{animation-direction:reverse}
+.train_zone.go .smoke{animation:smk 1.8s ease-out infinite}
+.train_fire{opacity:0;transition:opacity .4s}
+.train_zone.off .train_fire{opacity:1}
+.train_lamp{transition:fill .3s}
+.lit .train_lamp{fill:#ffd23d}
+.train_hole{fill-opacity:.55}
+.empty.next .train_hole{stroke:#e06a00;stroke-width:6;fill:#fff3b0;fill-opacity:1;animation:load_next 1.4s ease-in-out infinite alternate}
+.train_opt{touch-action:none;cursor:grab;transition:border-color .2s,opacity .4s}
+.train .rail{position:relative;z-index:2}
+.train_zone{pointer-events:none}
+
+/* 설치 안내 : 어른이 보는 작은 글씨. 시작 단추에서 떨어진 구석에만 */
+.inst[hidden]{display:none}
+.pwaline{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));max-width:min(calc(50% - 90px),420px);font-size:14px;line-height:1.4;color:#2b3040;word-break:keep-all;pointer-events:none}
+.pwaline b,.pwaline span{display:block}
+@media (orientation:portrait){.pwaline{max-width:calc(100% - 130px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="drumclip"><path d="M26 92Q34 74 62 60Q92 44 128 52Q160 64 172 92Q160 118 128 126Q92 134 62 122Q34 110 26 92Z"/></clipPath></defs></svg>
+<div id="app"></div>
+
+<script>"use strict";
+/* ===== 바탕 기능 ===== */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $('#app');
+const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const el = (cls, html = '', tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
+/* 조사 붙이기: j('굴착기','이/가') */
+const j = (w, p) => { const [a, b] = p.split('/'), c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c % 28 ? a : b); };
+
+/* --- 저장 (기기 안에만) --- */
+const Store = {
+  mem: {}, ok: true,
+  get(k, d) { try { const v = localStorage.getItem('juhan-num.' + k); return v == null ? (k in this.mem ? this.mem[k] : d) : JSON.parse(v); } catch (e) { this.ok = false; return k in this.mem ? this.mem[k] : d; } },
+  set(k, v) { this.mem[k] = v; try { localStorage.setItem('juhan-num.' + k, JSON.stringify(v)); } catch (e) { this.ok = false; } }
+};
+/* 놀이마다 처음 시작하는 단계 */
+const LV0 = { count: 2, find: 2, load: 2, more: 2, train: 2 };
+const S = {
+  minutes: Store.get('minutes', 10), fix: Store.get('fix', 0), vol: Store.get('vol', 0.7), stats: Store.get('stats', {}),
+  left: 0, running: false, menu: false, over: false, lastGame: null,
+  lv: { ...LV0 }, right: {}, wrong: {}
+};
+S.left = S.minutes * 60;
+
+/* --- 난이도 : 놀이마다 따로. 연달아 3번 맞히면 +1, 연달아 2번 틀리면 -1 --- */
+const level = g => S.fix || S.lv[g];
+function noteWrong(g) {
+  S.right[g] = 0; S.wrong[g] = (S.wrong[g] || 0) + 1;
+  if (S.wrong[g] >= 2) { S.wrong[g] = 0; if (!S.fix) S.lv[g] = Math.max(1, S.lv[g] - 1); }
+}
+function noteRight(g, clean) {
+  S.wrong[g] = 0; S.right[g] = clean ? (S.right[g] || 0) + 1 : 0;
+  if (S.right[g] >= 3) { S.right[g] = 0; if (!S.fix) S.lv[g] = Math.min(3, S.lv[g] + 1); }
+}
+/* 어려워한 항목 : 문제마다 태그별로 나온 횟수와 헷갈린 횟수 */
+function record(g, tags, clean) {
+  for (const t of tags) { const k = g + '|' + t, s = S.stats[k] || (S.stats[k] = [0, 0]); s[0]++; if (!clean) s[1]++; }
+  Store.set('stats', S.stats);
+}
+
+/* --- 소리 : 모두 코드로 만들고, 천천히 커지게 --- */
+const Snd = {
+  ctx: null, talking: false,
+  init() {
+    if (!this.ctx) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const c = this.ctx = new C();
+      this.master = c.createGain(); this.master.gain.value = S.vol;
+      const lim = c.createDynamicsCompressor(); lim.threshold.value = -18; lim.ratio.value = 8; lim.attack.value = .004;
+      this.fx = c.createGain(); this.fx.gain.value = 1; this.voice = c.createGain(); this.voice.gain.value = 1.5;
+      this.fx.connect(lim); this.voice.connect(lim); lim.connect(this.master); this.master.connect(c.destination);
+      const b = this.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state !== 'running') this.ctx.resume();
+  },
+  setVol(v) { S.vol = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, .05); },
+  duck(on) { this.talking = on; if (this.ctx) this.fx.gain.setTargetAtTime(on ? .3 : 1, this.ctx.currentTime, .15); },
+  hush() { if (!this.ctx) return; const t = this.ctx.currentTime; (this.live || []).forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .08); }); this.live = []; },
+  env(peak, at, dur, a = .1, rel = .25) {
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + a);
+    g.gain.setValueAtTime(peak, at + Math.max(a, dur - rel)); g.gain.linearRampToValueAtTime(0, at + dur); g.connect(this.fx);
+    this.live = (this.live || []).slice(-30); this.live.push(g); return g;
+  },
+  osc(type, f, at, dur, out) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, at); o.connect(out); o.start(at); o.stop(at + dur + .05); return o; },
+  noise(at, dur, type, f, out, q = .8) {
+    const n = this.ctx.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true;
+    const b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, at); b.Q.value = q; n.connect(b); b.connect(out); n.start(at, Math.random()); n.stop(at + dur + .05); return b;
+  },
+  engine(at, dur, lo = 48, hi = 84, peak = .2, cut = 340) {
+    const g = this.env(peak, at, dur, Math.min(.35, dur / 3), Math.min(.6, dur / 2)), f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.connect(g);
+    for (const [t, m] of [['sawtooth', 1], ['square', .5]]) { const o = this.osc(t, lo * m, at, dur, f); o.frequency.linearRampToValueAtTime(hi * m, at + dur * .4); o.frequency.linearRampToValueAtTime(lo * 1.15 * m, at + dur); }
+  },
+  hydraulic(at, dur) { const g = this.env(.07, at, dur, .2, .3), f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700; f.connect(g); const o = this.osc('sawtooth', 120, at, dur, f); o.frequency.linearRampToValueAtTime(190, at + dur); },
+  thud(at, p = .3) { const g = this.env(p, at, .28, .02, .22); this.noise(at, .28, 'lowpass', 260, g); const g2 = this.env(p * .8, at, .24, .015, .2); this.osc('sine', 120, at, .24, g2).frequency.exponentialRampToValueAtTime(55, at + .2); },
+  rubble(at, dur) { const g = this.env(.2, at, dur, .25, .5); this.noise(at, dur, 'lowpass', 620, g); for (let i = 0; i < dur * 7; i++) this.thud(at + .2 + Math.random() * (dur - .5), .08); },
+  play(name) {
+    if (!this.ctx || S.menu || document.hidden) return; const t = this.ctx.currentTime + .02;
+    ({
+      engine: () => this.engine(t, 1.9), go: () => this.engine(t, 1.6, 55, 105, .17, 420),
+      horn: () => { for (const s of [0, .42]) for (const f of [349, 440]) this.osc('triangle', f, t + s, .3, this.env(.11, t + s, .3, .07, .12)); },
+      siren: () => { const g = this.env(.1, t, 3.6, .7, .9); const o = this.osc('triangle', 560, t, 3.6, g); for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(800, t + .6 + i * 1.2); o.frequency.linearRampToValueAtTime(560, t + 1.2 + i * 1.2); } },
+      dig: () => { this.engine(t, 5, 42, 60, .12, 260); this.hydraulic(t + .2, .9); this.rubble(t + 1.2, 1); this.hydraulic(t + 2.3, .9); this.rubble(t + 3.8, .9); },
+      dump: () => { this.hydraulic(t + .1, 1.3); this.rubble(t + 1.3, 1.5); this.hydraulic(t + 3, 1); },
+      fire: () => { this.play('siren'); const g = this.env(.05, t + 1.8, 2.4, .5, .6); this.noise(t + 1.8, 2.4, 'highpass', 1500, g); },
+      mix: () => { this.engine(t, 4, 40, 52, .13, 260); const g = this.env(.08, t, 4, .4, .6), l = this.ctx.createGain(); l.gain.value = .6; l.connect(g); this.noise(t, 4, 'bandpass', 420, l); const o = this.ctx.createOscillator(), a = this.ctx.createGain(); o.frequency.value = 1.6; a.gain.value = .4; o.connect(a); a.connect(l.gain); o.start(t); o.stop(t + 4.1); },
+      push: () => { this.engine(t, 4, 44, 66, .17, 300); this.rubble(t + .8, 2.2); },
+      lift: () => { this.hydraulic(t + .1, 1.7); this.hydraulic(t + 2.6, 1.2); for (let i = 0; i < 3; i++) this.osc('sine', 740, t + .3 + i * .55, .2, this.env(.05, t + .3 + i * .55, .2, .05, .08)); },
+      race: () => { this.engine(t, 2.8, 95, 240, .12, 900); },
+      pop: () => { this.osc('sine', 420, t, .2, this.env(.16, t, .2, .03, .12)).frequency.linearRampToValueAtTime(640, t + .15); },
+      pick: () => this.osc('sine', 320, t, .12, this.env(.09, t, .12, .03, .07)),
+      load: () => this.thud(t, .34),
+      fit: () => { this.thud(t, .22); this.osc('triangle', 520, t + .07, .22, this.env(.1, t + .07, .22, .03, .15)); },
+      good: () => [523, 659, 784].forEach((f, i) => this.osc('sine', f, t + i * .13, .34, this.env(.1, t + i * .13, .34, .04, .22))),
+      door: () => { const g = this.env(.07, t, 1.6, .3, .4); this.noise(t, 1.6, 'bandpass', 240, g, 2); this.thud(t + 1.55, .16); },
+      lullaby: () => [392, 330, 392, 330, 294, 262].forEach((f, i) => this.osc('sine', f, t + i * .62, .9, this.env(.06, t + i * .62, .9, .15, .6)))
+    }[name] || (() => {}))();
+  }
+};
+
+/* --- 목소리 : 아빠 녹음 > 고른 목소리 꾸러미 > 기기의 한국어 음성 --- */
+const Rec = {
+  db: null, map: new Map(), cache: new Map(), persistent: true,
+  has(text) { return this.map.has(text); },
+  async open() {
+    try {
+      this.db = await new Promise((res, rej) => { const r = indexedDB.open('juhan-num-voice', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      await new Promise((res, rej) => { const c = this.db.transaction('v').objectStore('v').openCursor(); c.onsuccess = () => { const k = c.result; if (k) { this.map.set(k.key, k.value); k.continue(); } else res(); }; c.onerror = rej; });
+    } catch (e) { this.db = null; this.persistent = false; }
+  },
+  write(fn) { return new Promise((res, rej) => { if (!this.db) return rej(new Error('no db')); const t = this.db.transaction('v', 'readwrite'); fn(t.objectStore('v')); t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error); }); },
+  async put(text, buf) { this.map.set(text, buf); this.cache.delete(text); try { await this.write(s => s.put(buf, text)); } catch (e) { this.persistent = false; } },
+  async del(text) { this.map.delete(text); this.cache.delete(text); try { await this.write(s => s.delete(text)); } catch (e) {} },
+  decode(buf) { return new Promise((res, rej) => { const p = Snd.ctx.decodeAudioData(buf.slice(0), res, rej); if (p && p.catch) p.catch(rej); }); },
+  async audio(text) { if (!this.cache.has(text)) this.cache.set(text, await this.decode(this.map.get(text))); return this.cache.get(text); }
+};
+/* 목소리 꾸러미 : 파일 하나에 문장별 MP3가 들어 있다. 통째로 들고 있다가 말할 문장만 푼다 */
+const Packs = {
+  list: [], cur: 'device', want: null, ready: false, loading: null, packs: new Map(), seq: 0, onchange: null,
+  init() { return this._init || (this._init = this.start()); },
+  /* 목록까지만 기다리게 하고, 꾸러미는 뒤에서 읽는다 */
+  async start() {
+    let id = null;
+    try {
+      const tag = document.getElementById('voices-json'); let m = null;
+      if (tag) { m = JSON.parse(tag.textContent); m.voices = m.voices.filter(v => document.getElementById('pack-' + v.id)); }
+      else if (/^http/.test(location.protocol)) { const r = await fetch('voices/voices.json'); if (r.ok) m = await r.json(); }
+      if (m) {
+        this.list = m.voices.map(({ id, name, desc }) => ({ id, name, desc: desc || '' }));
+        const ids = this.list.map(v => v.id), saved = Store.get('voice', null);
+        id = saved === 'device' ? null : [saved, m.default, ids[0]].find(x => ids.includes(x));
+      }
+    } catch (e) { this.list = []; id = null; }
+    if (id && !this.seq) { const w = this.loading, p = this.load(id); if (this.loading) this.loading.waited = w && w.waited; p.catch(() => {}).then(() => this.boot()); }
+    else { if (!this.want) this.loading = null; this.boot(); }
+  },
+  boot() { this.ready = true; this.booted(); this.changed(); },
+  changed() { if (this.onchange) this.onchange(); },
+  /* 꾸러미를 읽어서 지금 목소리로. 못 읽으면 쓰던 목소리 그대로 */
+  async load(id) {
+    const n = ++this.seq; this.want = id; const p = this.fetch(id); this.loading = p.catch(() => {}); this.changed();
+    let err = null; try { await p; } catch (e) { err = e; }
+    if (n !== this.seq) return false; /* 그사이 다른 목소리를 골랐다 */
+    this.want = this.loading = null; if (!err) this.cur = id; this.changed();
+    if (err) throw err; return true;
+  },
+  async use(id) {
+    if (id === 'device') { this.seq++; this.want = this.loading = null; this.cur = id; Store.set('voice', id); this.changed(); return; }
+    if (!this.list.some(v => v.id === id)) throw new Error('no voice');
+    if (await this.load(id)) Store.set('voice', id);
+  },
+  /* 메모리에는 쓰는 것, 불러오는 것, 방금 들어 본 것만 남긴다 */
+  fetch(id) {
+    for (const k of this.packs.keys()) if (k !== this.cur && k !== this.want && k !== id) this.packs.delete(k);
+    if (!this.packs.has(id)) { const p = this.read(id); this.packs.set(id, p); p.then(o => p.o = o, () => { if (this.packs.get(id) === p) this.packs.delete(id); }); }
+    return this.packs.get(id);
+  },
+  async read(id) {
+    const tag = document.getElementById('pack-' + id); let buf;
+    if (tag) { await wait(0); const s = atob(tag.textContent.trim()), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); buf = b.buffer; }
+    else { const r = await fetch('voices/' + id + '.pack'); if (!r.ok) throw new Error('pack ' + r.status); buf = await r.arrayBuffer(); }
+    const n = new DataView(buf).getUint32(0, true);
+    return { buf, base: 4 + n, idx: new Map(Object.entries(JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))))), cache: new Map() };
+  },
+  get pack() { const p = this.packs.get(this.cur); return p && p.o; },
+  has(text) { const p = this.pack; return !!p && p.idx.has(text); },
+  audio(text) { return this.decode(this.pack, text); },
+  async decode(p, text) {
+    const c = p.cache; let a = c.get(text); c.delete(text);
+    if (!a) { const [o, l] = p.idx.get(text); a = Rec.decode(p.buf.slice(p.base + o, p.base + o + l)); a.catch(() => c.delete(text)); }
+    c.set(text, a); if (c.size > 60) c.delete(c.keys().next().value);
+    return a;
+  },
+  warm(text) { if (Snd.ctx && text && !Rec.has(text) && this.has(text)) this.audio(text).catch(() => {}); }
+};
+/* 목록을 읽기 전에 하는 첫마디도 잠깐 기다리게 한다 */
+Packs.loading = new Promise(r => { Packs.booted = r; });
+/* 녹음과 꾸러미의 말소리 크기를 비슷하게 : 조용한 곳을 뺀 평균 크기로 맞춘다 */
+function evenGain(b) {
+  if (b.even) return b.even;
+  const d = b.getChannelData(0), n = Math.round(b.sampleRate * .03), e = [];
+  for (let i = 0; i < d.length; i += n) { let s = 0, k = 0; for (let x = i; x < i + n && x < d.length; x += 3) { s += d[x] * d[x]; k++; } e.push(s / k); }
+  const top = e.reduce((a, x) => Math.max(a, x), 0), on = e.filter(x => x > top * .01), r = Math.sqrt(on.reduce((a, x) => a + x, 0) / (on.length || 1));
+  return b.even = r > .0005 ? Math.min(4, Math.max(.2, .1 / r)) : 1;
+}
+const Voice = {
+  v: null, tok: 0, node: null, log: [], busy: false,
+  find() {
+    if (!window.speechSynthesis) return;
+    const ko = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang));
+    /* 인터넷으로 글을 보내지 않는 기기 안 음성을 먼저 쓴다 */
+    this.v = ko.find(v => v.localService && /yuna|유나|sora|heami|sunhi/i.test(v.name)) || ko.find(v => v.localService) || ko[0] || null;
+  },
+  stop() { this.tok++; this.busy = false; if (this.node) { try { this.node.stop(); } catch (e) {} this.node = null; } if (window.speechSynthesis) speechSynthesis.cancel(); Snd.duck(false); if (this.done) { const d = this.done; this.done = null; d(); } },
+  /* 문장 하나 또는 여러 개를 차례로. 끝까지 말했으면 true */
+  async say(lines, each) {
+    lines = [].concat(lines); this.stop(); if (document.hidden) return false; const t = this.tok; this.busy = true; Snd.duck(true); Packs.warm(lines[0]);
+    await wait(50);
+    for (let i = 0; i < lines.length; i++) {
+      if (t !== this.tok) return false;
+      if (each) each(i, lines[i]);
+      this.log.push(lines[i]); if (this.log.length > 400) this.log.shift();
+      Packs.warm(lines[i + 1]);
+      await this.one(lines[i]);
+      if (t !== this.tok) return false;
+      await wait(140);
+    }
+    if (t !== this.tok) return false;
+    this.busy = false; Snd.duck(false); return true;
+  },
+  async one(text) {
+    const t = this.tok;
+    /* 목소리를 읽는 중이면 한 번만 잠깐 기다린다 */
+    const l = Packs.loading; if (l && !l.waited && !Rec.has(text)) { l.waited = true; await new Promise(res => { this.done = res; Promise.race([l, wait(2500)]).then(() => { if (this.done === res) this.done = null; res(); }); }); if (t !== this.tok) return; }
+    for (const src of [Rec, Packs]) {
+      if (!Snd.ctx || !src.has(text)) continue;
+      let b; try { b = await src.audio(text); } catch (e) { /* 못 읽으면 다음 목소리로 */ }
+      if (t !== this.tok) return;
+      if (b) return this.play(b);
+    }
+    return this.device(text);
+  },
+  play(b) {
+    return new Promise(res => {
+      const n = this.node = Snd.ctx.createBufferSource(), g = Snd.ctx.createGain(); n.buffer = b; g.gain.value = evenGain(b); n.connect(g); g.connect(Snd.voice); this.done = res;
+      const end = () => { clearTimeout(to); g.disconnect(); if (this.done === res) this.done = null; res(); }; n.onended = end; const to = setTimeout(end, b.duration * 1000 + 600); n.start();
+    });
+  },
+  /* 고른 목소리는 그대로 두고 다른 목소리로 한 문장 들어 보기 */
+  async sample(id, texts) {
+    this.stop(); const t = this.tok; let b = null;
+    if (id !== 'device') { const p = await Packs.fetch(id); b = await Packs.decode(p, texts.find(x => p.idx.has(x)) || p.idx.keys().next().value); }
+    if (t !== this.tok) return;
+    this.busy = true; Snd.duck(true); await (b ? this.play(b) : this.device(texts[0]));
+    if (t === this.tok) { this.busy = false; Snd.duck(false); }
+  },
+  device(text) {
+    const guess = 500 + text.length * 165;
+    return new Promise(res => {
+      this.done = res; let to;
+      const end = () => { clearTimeout(to); if (this.done === res) this.done = null; res(); };
+      if (!this.v) this.find();
+      if (!this.v) { to = setTimeout(end, guess); return; }
+      const u = this.u = new SpeechSynthesisUtterance(text);
+      u.voice = this.v; u.lang = 'ko-KR'; u.rate = .92; u.pitch = 1.08; u.volume = Math.min(1, S.vol * 1.25); u.onend = u.onerror = end;
+      to = setTimeout(end, guess * 2.2 + 1500); speechSynthesis.speak(u);
+    });
+  }
+};
+if (window.speechSynthesis) { Voice.find(); speechSynthesis.onvoiceschanged = () => Voice.find(); }
+const say = (l, each) => Voice.say(l, each);
+
+/* --- 누르기 : 조금 미끄러져도 눌린 것으로. 두 번째 손가락은 무시 --- */
+let activePtr = null;
+addEventListener('pointerup', e => { if (e.pointerId === activePtr) activePtr = null; }, true);
+addEventListener('pointercancel', e => { if (e.pointerId === activePtr) activePtr = null; }, true);
+function onTap(e, fn) {
+  let id = null, last = 0;
+  e.addEventListener('pointerdown', v => { if (activePtr !== null && activePtr !== v.pointerId) return; activePtr = id = v.pointerId; e.classList.add('down'); });
+  const up = v => {
+    if (v.pointerId !== id) return; id = null; e.classList.remove('down');
+    const r = e.getBoundingClientRect(), m = 24, now = Date.now();
+    if (v.clientX < r.left - m || v.clientX > r.right + m || v.clientY < r.top - m || v.clientY > r.bottom + m || now - last < 300) return;
+    last = now; fn(v);
+  };
+  const off = v => { if (v.pointerId === id) { id = null; e.classList.remove('down'); } };
+  addEventListener('pointerup', up); addEventListener('pointercancel', off);
+  cleanups.push(() => { removeEventListener('pointerup', up); removeEventListener('pointercancel', off); });
+}
+/* 끌기 */
+function onDrag(e, { can = () => true, start, drop, tap }) {
+  let id = null, x0, y0, o0, moved; const at = () => { const p = (e.offsetParent || app).getBoundingClientRect(); return [p.left + e.offsetLeft, p.top + e.offsetTop]; };
+  const reset = () => { e.style.transition = 'transform .3s'; e.style.transform = ''; e.style.zIndex = ''; };
+  e.addEventListener('pointerdown', v => {
+    if (!can() || (activePtr !== null && activePtr !== v.pointerId)) return; v.preventDefault();
+    activePtr = id = v.pointerId; try { e.setPointerCapture(id); } catch (_) {} x0 = v.clientX; y0 = v.clientY; o0 = at(); moved = false;
+    e.style.transition = 'none'; e.style.zIndex = 50; Snd.play('pick'); start && start();
+  });
+  e.addEventListener('pointermove', v => {
+    if (v.pointerId !== id) return; const dx = v.clientX - x0, dy = v.clientY - y0; if (Math.hypot(dx, dy) > 14) moved = true;
+    const o = at(); e.style.transform = `translate(${dx + o0[0] - o[0]}px,${dy + o0[1] - o[1]}px) scale(1.08)`; /* 끄는 중에 화면을 돌려도 손가락 밑에 */
+  });
+  e.addEventListener('pointerup', v => { if (v.pointerId !== id) return; id = null; if (!moved) { reset(); tap && tap(); } else if (!drop(v.clientX, v.clientY)) reset(); });
+  e.addEventListener('pointercancel', v => { if (v.pointerId === id) { id = null; reset(); } });
+}
+addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* --- 화면 바꾸기 --- */
+let cur = { name: '', node: null }, cleanups = [], relayout = null;
+function show(name, node) {
+  const old = cur.node; cleanups.forEach(f => f()); cleanups = []; relayout = null; activePtr = null;
+  Voice.stop(); Snd.hush();
+  cur = { name, node }; node.classList.add('scr'); app.append(node); node.offsetWidth; node.classList.add('on');
+  if (old) { old.classList.remove('on'); old.style.pointerEvents = 'none'; setTimeout(() => old.remove(), 460); }
+  return cur;
+}
+const alive = sc => sc === cur && sc.node.isConnected;
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => relayout && relayout(), 120); });
+
+/* 놀이 화면 틀 : 집 단추, 다시 듣기 단추, 주한이 */
+const ICON = {
+  home: `<svg viewBox="0 0 60 60"><path d="M8 30L30 10L52 30V52H8Z" fill="#ffc71f" stroke="#2b3040" stroke-width="4" stroke-linejoin="round"/><path d="M23 52V36H37V52" fill="#e8393f" stroke="#2b3040" stroke-width="4" stroke-linejoin="round"/></svg>`,
+  ear: `<svg viewBox="0 0 60 60" fill="none" stroke="#2b3040" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 23H18L31 12V48L18 37H8Z" fill="#2583ea"/><path d="M40 22Q45 30 40 38M48 15Q57 30 48 45"/></svg>`,
+  prev: `<svg viewBox="0 0 60 60"><path d="M38 12L18 30L38 48" fill="none" stroke="#2b3040" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  next: `<svg viewBox="0 0 60 60"><path d="M22 12L42 30L22 48" fill="none" stroke="#2b3040" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  play: `<svg viewBox="0 0 60 60"><path d="M18 10L50 30L18 50Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`,
+  gear: `<svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="#2b304022" stroke-width="6"/><circle class="ring" cx="42" cy="42" r="38" fill="none" stroke="#31ad55" stroke-width="6" transform="rotate(-90 42 42)"/><g fill="none" stroke="#5b6376"><circle cx="42" cy="42" r="12" stroke-width="8"/><circle cx="42" cy="42" r="20" stroke-width="8" stroke-dasharray="7.8 7.9"/></g></svg>`
+};
+function playFrame(name, onHome, onRepeat) {
+  const n = el('play ' + name, `<div class="rail"><button class="btn b-home" aria-label="첫 화면으로">${ICON.home}</button>${onRepeat ? `<button class="btn b-ear" aria-label="다시 듣기">${ICON.ear}</button>` : ''}${juhan()}</div><div class="stage"></div>`);
+  const sc = show(name, n);
+  onTap($('.b-home', n), onHome || (() => goHome())); if (onRepeat) onTap($('.b-ear', n), onRepeat);
+  return sc;
+}
+/* n칸을 가장 크게 나누기 */
+function gridFit(n, w, h, gap, ratio) {
+  let best = null;
+  for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), cw = (w - gap * (c - 1)) / c, ch = (h - gap * (r - 1)) / r, s = Math.min(cw / ratio, ch); if (!best || s > best.s + .5) best = { c, r, cw: Math.min(cw, ch * ratio * 1.35), ch: Math.min(ch, cw / ratio * 1.45), s }; }
+  return best;
+}
+function placeGrid(nodes, x, y, w, h, gap = 16, ratio = 1.5) {
+  const n = nodes.length, g = gridFit(n, w, h, gap, ratio), H = g.r * g.ch + (g.r - 1) * gap;
+  nodes.forEach((e, i) => { const r = Math.floor(i / g.c), inRow = Math.min(g.c, n - r * g.c), W = inRow * g.cw + (inRow - 1) * gap; Object.assign(e.style, { left: x + (w - W) / 2 + (i % g.c) * (g.cw + gap) + 'px', top: y + (h - H) / 2 + r * (g.ch + gap) + 'px', width: g.cw + 'px', height: g.ch + 'px' }); });
+}
+const act = (svg, ms) => { svg.classList.remove('act'); svg.getBoundingClientRect(); svg.classList.add('act'); clearTimeout(svg._a); svg._a = setTimeout(() => svg.classList.remove('act'), ms); };
+const wiggle = (e, c = 'nudge') => { e.classList.remove(c); e.getBoundingClientRect(); e.classList.add(c); setTimeout(() => e.classList.remove(c), 2500); };
+
+/* 톱니바퀴 : 3초 누르기 */
+function addGear(node) {
+  const g = el('gear', ICON.gear); g.setAttribute('aria-label', '부모 메뉴 (3초 누르기)'); node.append(g); let t = 0;
+  const off = () => { clearTimeout(t); g.classList.remove('hold'); };
+  g.addEventListener('pointerdown', e => { e.stopPropagation(); off(); g.offsetWidth; g.classList.add('hold'); t = setTimeout(() => { off(); openMenu(); }, 3000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => g.addEventListener(n, off)); cleanups.push(off);
+}
+
+/* --- 놀이 시간 --- */
+setInterval(() => {
+  if (!S.running || S.menu || document.hidden || S.over) return;
+  if (--S.left <= 0) { S.over = true; if (cur.name === 'home') finishSoon(); }
+}, 1000);
+/* 첫 화면에는 문제가 없으니, 하던 말만 마치고 끝낸다 */
+async function finishSoon() { const sc = cur; while (Voice.busy && alive(sc)) await wait(200); await wait(500); if (alive(sc) && !S.menu) endScene(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { activePtr = null; Voice.stop(); Snd.hush(); } else { if (Snd.ctx) Snd.ctx.resume(); if (Q && Q.sc === cur && !Q.done && !Q.locked && !S.menu) Q.repeat(); } }); /* 돌아오면 문제를 다시 말해 준다 */
+
+/* ===== 자동차 그림 =====
+   모든 차는 300x200 칸, 오른쪽이 앞, 바닥은 y=178.
+   data-part  : 누르면 이름을 말하는 부분
+   data-piece : 정비소에서 떼었다 끼우는 조각 (서로 겹쳐 들어가지 않음)
+   data-box   : 조각의 크기를 직접 정할 때 */
+const INK = '#2b3040';
+const COLORS = {
+  red:    { hex: '#e8393f', adj: '빨간',   conn: '빨갛고',     end: '빨갛지',     noun: '빨강', like: '사과처럼 빨간색이야.' },
+  blue:   { hex: '#2583ea', adj: '파란',   conn: '파랗고',     end: '파랗지',     noun: '파랑', like: '바다처럼 파란색이야.' },
+  yellow: { hex: '#ffc71f', adj: '노란',   conn: '노랗고',     end: '노랗지',     noun: '노랑', like: '바나나처럼 노란색이야.' },
+  green:  { hex: '#31ad55', adj: '초록색', conn: '초록색이고', end: '초록색이지', noun: '초록', like: '나뭇잎처럼 초록색이야.' },
+  orange: { hex: '#ff8629', adj: '주황색', conn: '주황색이고', end: '주황색이지', noun: '주황', like: '귤처럼 주황색이야.' },
+  white:  { hex: '#f8fafc', adj: '하얀',   conn: '하얗고',     end: '하얗지',     noun: '하양', like: '눈처럼 하얀색이야.' },
+};
+
+/* --- 부품 도우미 --- */
+function wheel(x, y, r, o = {}) {
+  let spokes = '';
+  for (let i = 0; i < 5; i++) {
+    const a = i * 72 * Math.PI / 180;
+    spokes += `<circle cx="${(x + Math.cos(a) * r * .33).toFixed(1)}" cy="${(y + Math.sin(a) * r * .33).toFixed(1)}" r="${(r * .1).toFixed(1)}" fill="${INK}" stroke="none"/>`;
+  }
+  return `<g data-part="wheel" data-piece="wheel${o.n || ''}" data-kind="wheel"><g class="wheel" style="transform-origin:${x}px ${y}px">
+    <circle cx="${x}" cy="${y}" r="${r}" fill="#3a3f4d"/>
+    <circle cx="${x}" cy="${y}" r="${r - 5}" fill="none" stroke="#565d70" stroke-width="2.5" stroke-dasharray="5 6" class="ln"/>
+    <circle cx="${x}" cy="${y}" r="${r * .58}" fill="${o.rim || '#dfe5ee'}" stroke-width="2.5"/>
+    ${spokes}<circle cx="${x}" cy="${y}" r="${r * .13}" fill="#8b94a8" stroke="none"/></g></g>`;
+}
+function track(x, y, w, h) {
+  const r = h / 2, n = Math.round(w / 32), gap = (w - h) / (n - 1);
+  let ws = '';
+  for (let i = 0; i < n; i++) {
+    const cx = x + r + i * gap, cy = y + r;
+    ws += `<g class="wheel" style="transform-origin:${cx}px ${cy}px"><circle cx="${cx}" cy="${cy}" r="${r * .54}" fill="#aeb7c8" stroke-width="2.5"/><path class="ln" d="M${cx - r * .3} ${cy}H${cx + r * .3}M${cx} ${cy - r * .3}V${cy + r * .3}" fill="none" stroke-width="2.5"/></g>`;
+  }
+  return `<g data-part="track" data-piece="track"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#454b5b"/>
+    <rect class="tread ln" x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="${r - 3}" fill="none" stroke="#7c859a" stroke-width="4" stroke-dasharray="7 8"/>${ws}</g>`;
+}
+const shade = d => `<path d="${d}" fill="#000" opacity=".13" stroke="none"/>`;
+const shine = d => `<path d="${d}" fill="#fff" opacity=".38" stroke="none"/>`;
+const glass = d => `<path d="${d}" fill="#bfe8ff"/>`;
+const GRAY = '#97a1b5';
+
+const CARS = {
+  excavator: {
+    name: '굴착기', color: 'orange', size: 'big', job: '흙을 푸는', jobEnd: '흙을 푸지', does: '버킷으로 흙을 푸는 차야.',
+    clue: '긴 팔에 버킷이 달린 차야.', shadow: '긴 팔에 버킷이 달렸으니까', feats: ['track'], sound: 'dig', actMs: 5200,
+    pieces: ['bucket', 'track', 'cab', 'arm', 'engine'],
+    parts: { bucket: [262, 122], arm: [215, 60], cab: [143, 76], engine: [78, 106], track: [115, 160] },
+    svg: () => `
+      ${track(38, 138, 154, 40)}
+      <rect x="88" y="126" width="56" height="13" fill="#6b7488"/>
+      <g class="upper" style="transform-origin:116px 130px">
+        <g class="boom" style="transform-origin:166px 112px">
+          <g class="stick" style="transform-origin:222px 38px">
+            <g class="bucket" style="transform-origin:262px 100px" data-part="bucket" data-piece="bucket">
+              <path d="M246 98H278L287 119Q283 147 254 150L240 146L236 139L242 133L234 128L241 121Z" fill="${GRAY}"/>
+              ${shade('M250 122L285 120Q281 146 254 148L242 144Z')}
+              <path class="ln" d="M240 146L229 143M238 134L227 131M241 121L231 118" fill="none" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g data-part="arm" data-piece="arm">
+              <path d="M212 32Q222 22 233 32L271 96Q272 108 260 108L252 104Z" fill="var(--c)"/>
+              <circle cx="262" cy="100" r="5" fill="#dfe5ee" stroke-width="2.5"/>
+            </g>
+          </g>
+          <g data-part="arm">
+            <path class="ln" d="M184 116L208 66" fill="none" stroke="#dfe5ee" stroke-width="6"/>
+            <path d="M154 116L176 58Q188 26 222 26Q236 30 233 44Q228 51 216 50Q203 52 197 66L178 120Q164 128 154 116Z" fill="var(--c)"/>
+            ${shine('M166 108L184 62Q194 38 218 34L218 39Q198 44 190 66L174 112Z')}
+            <circle cx="222" cy="38" r="6" fill="#dfe5ee" stroke-width="2.5"/>
+          </g>
+        </g>
+        <g data-part="engine" data-piece="engine">
+          <path d="M44 128V96Q44 80 60 80H112V128Z" fill="var(--c)"/>${shade('M46 126V114H111V126Z')}
+          <path class="ln" d="M60 92H92M60 100H92M60 108H92" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M66 80V66H77V80Z" fill="#6b7488"/>
+        </g>
+        <g data-part="cab" data-piece="cab">
+          <path d="M112 128V54Q112 43 123 43H157Q166 43 169 52L178 92V128Z" fill="var(--c)"/>
+          ${glass('M121 54H155Q159 54 160 58L167 92H121Z')}${shine('M126 58H137L128 88H126Z')}
+          <path class="ln" d="M121 98H168V120H121Z" fill="none" stroke-width="2.5"/><path class="ln" d="M127 105H137" fill="none" stroke-width="4" stroke-linecap="round"/>
+        </g>
+      </g>` },
+
+  dump: {
+    name: '덤프트럭', color: 'yellow', size: 'big', job: '흙을 싣고 붓는', jobEnd: '흙을 싣고 붓지', does: '짐칸에 흙을 싣고 와르르 붓는 차야.',
+    clue: '뒤에 커다란 짐칸이 있는 차야.', shadow: '커다란 짐칸이 있으니까', feats: [], sound: 'dump', actMs: 4600,
+    pieces: ['bed', 'wheel1', 'wheel3', 'door', 'light'],
+    parts: { bed: [100, 104], cab: [226, 86], door: [217, 121], light: [268, 119], wheel1: [66, 154], wheel2: [120, 154], wheel3: [228, 154] },
+    svg: () => `
+      <rect x="28" y="134" width="236" height="15" rx="4" fill="#5b6376"/>
+      <g class="bed" style="transform-origin:42px 136px">
+        <g class="dirt"><path d="M36 74Q46 52 66 54Q78 34 102 42Q126 30 142 50Q160 50 168 74Z" fill="#9a6a3f"/><path d="M62 62h.1M92 54h.1M122 58h.1M146 66h.1M104 66h.1" class="ln" stroke="#6e4826" stroke-width="7" stroke-linecap="round"/></g>
+        <g data-part="bed" data-piece="bed"><g class="bedwall"><path d="M18 70H182L174 138H36Z" fill="var(--c)"/>${shade('M33 126L36 137H174L175 126Z')}</g>
+          <path d="M14 64H186V76H14Z" fill="var(--c)"/>${shine('M18 67H182V70H18Z')}
+          <path class="ln" d="M58 80L64 134M100 80V134M142 80L138 134" fill="none" stroke-width="4"/></g>
+      </g>
+      <g data-part="cab">
+        <path d="M188 140V66Q188 54 200 54H238Q248 54 252 63L264 98Q276 100 276 112V140Z" fill="var(--c)"/>${shade('M189 130H275V139H189Z')}
+        ${glass('M200 66H234Q239 66 241 71L250 98H200Z')}${shine('M206 70H217L208 94H206Z')}
+        <rect x="260" y="134" width="22" height="13" rx="4" fill="#dfe5ee"/>
+      </g>
+      <g data-part="door" data-piece="door"><path d="M200 104H236V138H200Z" fill="var(--c)"/><path d="M206 113H217" class="ln" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+      <g data-part="light" data-piece="light"><rect class="lamp" x="260" y="110" width="17" height="17" rx="6" fill="#fff3b0"/></g>
+      ${wheel(66, 154, 24, { n: 1 })}${wheel(120, 154, 24, { n: 2 })}${wheel(228, 154, 24, { n: 3 })}` },
+
+  fire: {
+    name: '소방차', color: 'red', size: 'big', job: '불을 끄는', jobEnd: '불을 끄지', does: '물을 뿌려서 불을 끄는 차야.',
+    clue: '긴 사다리가 있는 차야.', shadow: '긴 사다리가 있으니까', feats: ['siren', 'ladder'], sound: 'fire', actMs: 5200,
+    pieces: ['ladder', 'siren', 'wheel1', 'door', 'hose'],
+    parts: { ladder: [112, 50], siren: [226, 48], hose: [96, 108], door: [214, 112], light: [277, 122], wheel1: [62, 154], wheel2: [232, 154] },
+    svg: () => `
+      <g class="water"><path class="ln" d="M198 -13Q248 -48 296 10M198 -9Q242 -32 284 20M198 -17Q256 -60 306 4" fill="none" stroke="#69c3f5" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 12"/></g>
+      <path d="M36 74V60H60V74Z" fill="#6b7488"/>
+      <g class="ladder" style="transform-origin:44px 56px" data-part="ladder" data-piece="ladder">
+        <path d="M28 42H206V49H28ZM28 57H206V64H28Z" fill="#e6ebf2"/>
+        <path class="ln" d="M44 49V57M64 49V57M84 49V57M104 49V57M124 49V57M144 49V57M164 49V57M184 49V57" fill="none" stroke-width="5"/>
+      </g>
+      <path d="M14 146V80Q14 72 22 72H190V146Z" fill="var(--c)"/><path d="M15 122H189V132H15Z" fill="#fff" stroke="none"/>
+      <path d="M26 84H62V114H26Z" fill="#dfe5ee"/><path class="ln" d="M27 92H61M27 99H61M27 106H61" fill="none" stroke-width="2"/>
+      <path d="M134 84H176V114H134Z" fill="#dfe5ee"/><path class="ln" d="M135 92H175M135 99H175M135 106H175" fill="none" stroke-width="2"/>
+      <g data-part="cab"><path d="M188 146V74Q188 62 200 62H250Q261 62 265 71L280 106Q286 108 286 116V146Z" fill="var(--c)"/>
+        <path d="M189 122H285V132H189Z" fill="#fff" stroke="none"/>${shade('M189 136H285V145H189Z')}
+        ${glass('M238 74H250Q254 74 256 78L267 104H238Z')}<rect x="270" y="138" width="22" height="12" rx="4" fill="#dfe5ee"/></g>
+      ${shade('M15 136H188V145H15Z')}
+      <g data-part="door" data-piece="door"><path d="M197 72H232V138H197Z" fill="var(--c)"/>${glass('M202 78H227V104H202Z')}<path class="ln" d="M203 114H213" fill="none" stroke-width="5" stroke-linecap="round"/></g>
+      <g data-part="hose" data-piece="hose"><circle cx="97" cy="100" r="21" fill="#ffd24a"/><circle class="ln" cx="97" cy="100" r="14" fill="none" stroke-width="3"/><circle cx="97" cy="100" r="7" fill="#e8893a"/><path class="ln" d="M112 114Q124 120 122 132" fill="none" stroke-width="5" stroke-linecap="round"/></g>
+      <g data-part="siren" data-piece="siren"><path d="M212 62V52Q212 42 226 42Q240 42 240 52V62Z" fill="#3f9bff" class="blink"/><path d="M208 58H244V65H208Z" fill="#dfe5ee"/></g>
+      <g data-part="light"><rect class="lamp" x="272" y="112" width="15" height="16" rx="6" fill="#fff3b0"/></g>
+      ${wheel(62, 154, 24, { n: 1 })}${wheel(232, 154, 24, { n: 2 })}` },
+  mixer: {
+    name: '레미콘', color: 'green', size: 'big', job: '콘크리트를 섞는', jobEnd: '콘크리트를 섞지', does: '드럼을 빙글빙글 돌려 콘크리트를 섞는 차야.',
+    clue: '커다란 드럼이 빙글빙글 도는 차야.', shadow: '커다란 드럼이 있으니까', feats: [], sound: 'mix', actMs: 4200,
+    pieces: ['drum', 'wheel1', 'chute', 'door', 'wheel3'],
+    parts: { drum: [106, 90], hopper: [32, 44], chute: [16, 124], cab: [230, 78], door: [221, 118], light: [269, 121], wheel1: [66, 154], wheel2: [120, 154], wheel3: [228, 154] },
+    svg: () => `
+      <rect x="28" y="136" width="236" height="14" rx="4" fill="#5b6376"/>
+      <path d="M40 136L46 104H62L58 136ZM150 136V112H168V136Z" fill="#6b7488"/>
+      <g data-part="drum" data-piece="drum" data-box="18 34 162 106"><g transform="rotate(9 100 92)">
+        <path d="M26 92Q34 74 62 60Q92 44 128 52Q160 64 172 92Q160 118 128 126Q92 134 62 122Q34 110 26 92Z" fill="#fff"/>
+        <g clip-path="url(#drumclip)" stroke="none"><g class="stripes"><path d="M-22 40L14 40Q34 90 -4 140H-40Q0 90 -22 40ZM42 40H70Q92 90 58 140H28Q64 90 42 40ZM106 40H134Q156 90 122 140H92Q128 90 106 40ZM170 40H198Q220 90 186 140H156Q192 90 170 40Z" fill="var(--c)"/></g><path d="M20 110Q100 150 180 108V140H20Z" fill="#000" opacity=".12"/><path d="M40 76Q90 48 150 70L148 76Q90 56 46 82Z" fill="#fff" opacity=".55"/></g>
+        <path d="M26 92Q34 74 62 60Q92 44 128 52Q160 64 172 92Q160 118 128 126Q92 134 62 122Q34 110 26 92Z" fill="none" class="ln"/></g></g>
+      <g data-part="hopper"><path d="M12 34H52L42 58H24Z" fill="${GRAY}"/><path d="M30 58V74" class="ln" fill="none" stroke-width="6"/></g>
+      <g class="chute" style="transform-origin:34px 88px" data-part="chute" data-piece="chute"><path d="M26 82H42L20 138L4 132Z" fill="${GRAY}"/><path class="ln" d="M33 90L15 130" fill="none" stroke="#dfe5ee" stroke-width="4" stroke-linecap="round"/></g>
+      <g data-part="cab"><path d="M190 140V58Q190 46 202 46H250Q262 46 265 57L276 104V140Z" fill="var(--c)"/>${shade('M191 130H275V139H191Z')}
+        ${glass('M203 58H246Q252 58 254 64L262 94H203Z')}${shine('M209 62H221L211 90H209Z')}<rect x="258" y="134" width="24" height="13" rx="4" fill="#dfe5ee"/></g>
+      <g data-part="door" data-piece="door"><path d="M203 100H241V138H203Z" fill="var(--c)"/><path d="M210 109H222" class="ln" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+      <g data-part="light"><rect class="lamp" x="260" y="112" width="18" height="17" rx="6" fill="#fff3b0"/></g>
+      ${wheel(66, 154, 24, { n: 1 })}${wheel(120, 154, 24, { n: 2 })}${wheel(228, 154, 24, { n: 3 })}` },
+
+  bulldozer: {
+    name: '불도저', color: 'yellow', size: 'big', job: '흙을 미는', jobEnd: '흙을 밀지', does: '커다란 삽날로 흙을 쭉쭉 미는 차야.',
+    clue: '앞에 넓은 삽날이 있는 차야.', shadow: '앞에 넓은 삽날이 있으니까', feats: ['track'], sound: 'push', actMs: 4400,
+    pieces: ['blade', 'track', 'cab', 'engine', 'pipe'],
+    parts: { blade: [254, 130], cab: [110, 76], engine: [182, 108], pipe: [184, 60], track: [130, 156] },
+    svg: () => `
+      <path d="M50 118H38L22 150L32 152L46 132H56Z" fill="${GRAY}"/>
+      <g data-part="pipe" data-piece="pipe"><path d="M178 86V48H192V86Z" fill="#6b7488"/><path d="M174 42H196V52H174Z" fill="#6b7488"/></g>
+      <g class="smoke"><circle cx="186" cy="30" r="8" fill="#cfd6e2" stroke="none"/><circle cx="178" cy="16" r="10" fill="#dbe1ea" stroke="none"/></g>
+      <path d="M52 134V104Q52 96 60 96H90V134Z" fill="var(--c)"/>
+      <g data-part="engine" data-piece="engine"><path d="M146 134V84H206Q220 84 220 98V134Z" fill="var(--c)"/>${shade('M147 122H219V133H147Z')}<path class="ln" d="M166 96V116M178 96V116M190 96V116M202 96V116" fill="none" stroke-width="4" stroke-linecap="round"/></g>
+      <g data-part="cab" data-piece="cab"><path d="M78 134V52H148V134Z" fill="var(--c)"/><path d="M68 40H158V54H68Z" fill="var(--c)"/>${glass('M88 62H138V96H88Z')}${shine('M94 66H106L96 92H94Z')}<path class="ln" d="M88 104H138V126H88ZM95 111H106" fill="none" stroke-width="3" stroke-linecap="round"/></g>
+      ${track(48, 132, 164, 46)}
+      <g class="blade" style="transform-origin:140px 150px"><path d="M150 144H238V157H150Q142 150 150 144Z" fill="var(--c)"/>
+        <g data-part="blade" data-piece="blade"><path d="M238 88H254Q240 130 264 170L270 178H250Q222 130 238 88Z" fill="${GRAY}"/>${shine('M242 92H247Q234 130 254 172H250Q227 130 242 92Z')}</g></g>
+      <g class="soil"><path d="M262 178Q264 150 280 152Q296 146 304 162Q314 166 314 178Z" fill="#9a6a3f"/></g>` },
+
+  crane: {
+    name: '크레인', color: 'blue', size: 'big', job: '무거운 걸 높이 드는', jobEnd: '무거운 걸 높이 들지', does: '무거운 짐을 높이높이 들어 올리는 차야.',
+    clue: '길쭉한 팔 끝에 고리가 달린 차야.', shadow: '긴 팔에 고리가 달렸으니까', feats: [], sound: 'lift', actMs: 5200,
+    pieces: ['boom', 'hook', 'wheel1', 'door', 'wheel3'],
+    parts: { boom: [150, 52], hook: [240, 58], engine: [54, 92], seat: [122, 96], cab: [252, 90], door: [240, 120], light: [282, 128], wheel1: [54, 156], wheel2: [106, 156], wheel3: [226, 156] },
+    svg: () => `
+      <path d="M12 118H212V148H12Z" fill="var(--c)"/>${shade('M13 137H211V147H13Z')}<path d="M130 126H200V138H130Z" fill="#fff" stroke="none" opacity=".85"/>
+      <path d="M66 106H112V119H66Z" fill="#6b7488"/>
+      <g class="boom" style="transform-origin:62px 88px">
+        <g data-part="boom" data-piece="boom"><path d="M52 78L150 38L158 56L62 100Q48 94 52 78Z" fill="var(--c)"/><path d="M146 42L234 10Q248 10 246 22L154 56Z" fill="#dfe5ee"/>${shine('M58 80L148 43L150 48L60 87Z')}</g>
+        <g class="hookw" style="transform-origin:240px 18px"><g data-part="hook" data-piece="hook"><path class="ln rope" d="M240 18V44" fill="none" stroke-width="4"/><g class="hk"><path d="M229 42H251V56H229Z" fill="#ffc71f"/><path class="ln" d="M240 56V62Q250 64 248 72Q242 80 233 73" fill="none" stroke-width="6" stroke-linecap="round"/></g></g></g>
+        <circle cx="62" cy="88" r="6" fill="#dfe5ee" stroke-width="2.5"/>
+      </g>
+      <g data-part="engine"><path d="M22 108V84Q22 76 30 76H76V108Z" fill="var(--c)"/><path class="ln" d="M34 88H62M34 96H62" fill="none" stroke-width="3.5" stroke-linecap="round"/></g>
+      <g data-part="seat"><path d="M100 108V72Q100 66 106 66H132L144 90V108Z" fill="var(--c)"/>${glass('M108 74H128L136 90V94H108Z')}</g>
+      <g data-part="cab"><path d="M212 148V82Q212 72 222 72H262Q271 72 275 81L288 116V148Z" fill="var(--c)"/>${shade('M213 138H287V147H213Z')}${glass('M222 82H258Q263 82 265 87L274 108H222Z')}${shine('M228 86H238L230 104H228Z')}<rect x="272" y="142" width="22" height="11" rx="4" fill="#dfe5ee"/></g>
+      <g data-part="door" data-piece="door"><path d="M222 112H258V142H222Z" fill="var(--c)"/><path d="M229 120H240" class="ln" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+      <g data-part="light"><rect class="lamp" x="274" y="120" width="16" height="16" rx="6" fill="#fff3b0"/></g>
+      ${wheel(54, 156, 22, { n: 1 })}${wheel(106, 156, 22, { n: 2 })}${wheel(226, 156, 22, { n: 3 })}` },
+
+  forklift: {
+    name: '지게차', color: 'orange', size: 'small', job: '상자를 나르는', jobEnd: '상자를 나르지', does: '지게발로 상자를 들어 나르는 차야.',
+    clue: '앞에 지게발이 두 개 달린 차야.', shadow: '앞에 지게발이 있으니까', feats: [], sound: 'lift', actMs: 4800,
+    pieces: ['fork', 'wheel1', 'mast', 'seat', 'wheel2'],
+    parts: { fork: [236, 156], box: [240, 118], mast: [194, 80], roof: [130, 34], seat: [104, 88], engine: [70, 118], wheel1: [84, 152], wheel2: [160, 154] },
+    svg: () => `
+      <path class="ln" d="M84 104L94 38M172 38L180 112" fill="none" stroke-width="10" stroke-linecap="round"/><path class="ln" d="M84 104L94 38M172 38L180 112" fill="none" stroke="#6b7488" stroke-width="5" stroke-linecap="round"/>
+      <g data-part="roof"><path d="M82 28H182Q188 34 182 42H82Q76 34 82 28Z" fill="var(--c)"/></g>
+      <g data-part="seat" data-piece="seat"><path d="M88 66Q88 60 96 60Q102 60 103 66L107 90H128Q134 90 134 98V106H90Z" fill="#4a5164"/></g>
+      <path class="ln" d="M160 112L148 82" fill="none" stroke-width="5"/><path class="ln" d="M138 86L158 76" fill="none" stroke-width="6" stroke-linecap="round"/>
+      <g data-part="engine"><path d="M46 146V112Q46 98 60 98H94Q100 104 108 104H144L156 114H182V148H54Q46 148 46 140Z" fill="var(--c)"/>${shade('M47 134H181V147H54Q47 147 47 140Z')}<path class="ln" d="M58 112H78M58 120H78" fill="none" stroke-width="3.5" stroke-linecap="round"/></g>
+      <g data-part="mast" data-piece="mast"><path d="M186 26H202V164H186Z" fill="#6b7488"/><path class="ln" d="M194 32V158" fill="none" stroke="#aeb7c8" stroke-width="3"/></g>
+      <g class="fork">
+        <g class="fbox" data-part="box"><path d="M216 100H268V150H216Z" fill="#c98f52"/><path d="M236 100H248V150H236Z" fill="#f0d9a8" stroke="none"/><path d="M216 100H268V150H216Z" fill="none"/></g>
+        <g data-part="fork" data-piece="fork"><path d="M202 108H212V151H282L286 160H202Z" fill="${GRAY}"/></g></g>
+      ${wheel(84, 154, 24, { n: 1, rim: '#ffd24a' })}${wheel(160, 156, 22, { n: 2, rim: '#ffd24a' })}` },
+
+  police: {
+    name: '경찰차', color: 'white', size: 'small', job: '길을 지켜 주는', jobEnd: '길을 지켜 주지', does: '사이렌을 울리며 길을 지켜 주는 차야.',
+    clue: '지붕에 빨강 파랑 사이렌이 있는 차야.', shadow: '작은 차 지붕에 사이렌이 있으니까', feats: ['siren'], sound: 'siren', actMs: 3800,
+    pieces: ['siren', 'wheel1', 'door', 'wheel2', 'light'],
+    parts: { siren: [152, 52], window: [120, 88], door: [176, 122], light: [272, 122], wheel1: [74, 154], wheel2: [230, 154] },
+    svg: () => `
+      <path d="M18 150V124Q18 110 34 107L84 100L112 68Q118 62 128 62H184Q194 62 201 69L230 100L266 107Q284 111 284 130V150Z" fill="var(--c)"/>
+      <path d="M19 120H283V136H19Z" fill="#2583ea" stroke="none"/><path d="M19 136H284V141H19Z" fill="#ffc71f" stroke="none"/>
+      <path d="M18 150V124Q18 110 34 107L84 100L112 68Q118 62 128 62H184Q194 62 201 69L230 100L266 107Q284 111 284 130V150Z" fill="none"/>
+      <g data-part="window">${glass('M98 100L119 76Q122 72 128 72H148V100Z')}${shine('M124 76H132L118 98H110Z')}</g>
+      <g data-part="door" data-piece="door"><path d="M154 68H186Q193 68 198 73L220 100V138Q214 124 198 136V146H154Z" fill="var(--c)"/>${glass('M160 74H183Q188 74 192 78L211 100H160Z')}<path d="M155.5 120H218V130Q208 129 199 136H155.5Z" fill="#2583ea" stroke="none"/><path d="M155.5 136H198V141H155.5Z" fill="#ffc71f" stroke="none"/><path d="M162 110H174" class="ln" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+      <text x="112" y="134" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" stroke="none">경찰</text>
+      <g data-part="siren" data-piece="siren"><path d="M132 60V52Q132 44 140 44H153V60Z" fill="#ef4a4f" class="blink"/><path d="M153 60V44H166Q174 44 174 52V60Z" fill="#3f9bff" class="blink b2"/><path d="M126 57H180V64H126Z" fill="#dfe5ee"/></g>
+      <g data-part="light" data-piece="light"><path class="lamp" d="M262 112H278Q283 118 283 126H266Q258 120 262 112Z" fill="#fff3b0"/></g><path d="M19 114H30V126H19Z" fill="#ef4a4f"/>
+      ${wheel(74, 154, 24, { n: 1 })}${wheel(230, 154, 24, { n: 2 })}` },
+
+  sports: {
+    name: '스포츠카', color: 'red', size: 'small', job: '쌩쌩 달리는', jobEnd: '쌩쌩 달리지', does: '납작한 몸으로 쌩쌩 달리는 차야.',
+    clue: '납작하고 뒷날개가 있는 차야.', shadow: '납작하고 날개가 있으니까', feats: ['fast'], sound: 'race', actMs: 3000,
+    pieces: ['wing', 'wheel1', 'door', 'wheel2', 'light'],
+    parts: { wing: [34, 92], window: [116, 98], door: [172, 124], light: [262, 128], pipe: [12, 146], wheel1: [70, 153], wheel2: [232, 153] },
+    svg: () => `
+      <g class="speed"><path class="ln" d="M-8 96H-50M-4 120H-70M-8 144H-44" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>
+      <g data-part="wing" data-piece="wing"><path d="M26 98H36V116H26ZM46 98H54V114H46Z" fill="#454b5b"/><path d="M8 84H60Q64 92 58 99H12Q4 92 8 84Z" fill="var(--c)"/></g>
+      <g data-part="pipe"><path d="M4 140H22V150H4Z" fill="${GRAY}"/></g>
+      <path d="M14 152Q8 126 24 118Q50 110 84 109Q116 78 160 77Q192 78 218 108L266 119Q290 125 290 146V153Z" fill="var(--c)"/>
+      ${shade('M13 142H289V152H14Z')}${shine('M28 121Q54 113 90 113Q120 83 158 81V85Q124 88 96 117Q56 117 30 126Z')}
+      <g data-part="window">${glass('M100 109Q122 86 146 85V109Z')}</g>
+      <g class="sdoor" style="transform-origin:206px 118px" data-part="door" data-piece="door"><path d="M152 84Q184 84 206 109L204 134Q202 146 190 146H158Q152 146 152 138Z" fill="var(--c)"/>${glass('M159 91Q180 92 196 109H159Z')}<path d="M161 119H173" class="ln" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+      <path d="M112 124H142L134 138H116Z" fill="#454b5b"/>
+      <g data-part="light" data-piece="light"><path class="lamp" d="M246 119L272 125Q280 129 280 136L252 131Q244 126 246 119Z" fill="#fff3b0"/></g>
+      ${wheel(70, 153, 25, { n: 1, rim: '#ffd24a' })}${wheel(232, 153, 25, { n: 2, rim: '#ffd24a' })}` },
+
+  race: {
+    name: '경주용 차', color: 'blue', size: 'small', job: '경주를 하는', jobEnd: '경주를 하지', does: '경주장에서 일 등을 하려고 달리는 차야.',
+    clue: '헬멧 쓴 운전사가 보이는 차야.', shadow: '앞뒤에 날개가 있고 운전사가 보이니까', feats: ['fast'], sound: 'race', actMs: 3000,
+    pieces: ['wing', 'wheel1', 'nose', 'wheel2', 'driver'],
+    parts: { wing: [30, 88], driver: [140, 84], engine: [100, 104], nose: [272, 158], wheel1: [66, 150], wheel2: [222, 152] },
+    svg: () => `
+      <g class="speed"><path class="ln" d="M-8 96H-50M-4 120H-70M-8 144H-44" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>
+      <g data-part="driver" data-piece="driver"><circle cx="142" cy="87" r="17" fill="#ffc71f"/><path d="M145 80H159V92H145Q140 86 145 80Z" fill="#3a3f4d"/></g>
+      <g data-part="wing" data-piece="wing"><path d="M28 84H40V128H28Z" fill="#454b5b"/><path d="M8 72H60V88H8Z" fill="var(--c)"/><path d="M6 66H16V96H6Z" fill="#fff"/></g>
+      <g data-part="engine"><path d="M26 158V128Q58 122 80 92Q92 66 112 66Q124 68 124 104H176L204 116Q256 122 294 142V154H240V160Z" fill="var(--c)"/>${shade('M27 148H292V153H240V159H27Z')}${shine('M86 92Q96 72 110 71V77Q100 80 94 96Z')}
+        <circle cx="106" cy="120" r="19" fill="#fff"/><text x="106" y="129" text-anchor="middle" font-size="26" font-weight="900" fill="${INK}" stroke="none">7</text><path d="M150 126H226" class="ln" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+      <g data-part="nose" data-piece="nose"><path d="M256 154H304V166H256Z" fill="#fff"/><path d="M294 142H305V168H294Z" fill="var(--c)"/></g>
+      ${wheel(66, 149, 29, { n: 1, rim: '#ffd24a' })}${wheel(222, 152, 26, { n: 2, rim: '#ffd24a' })}` },
+};
+const CAR_IDS = ['excavator', 'dump', 'mixer', 'bulldozer', 'crane', 'forklift', 'fire', 'police', 'sports', 'race'].filter(k => CARS[k]);
+
+/* 부분 이름과 설명 (짧게) */
+const PARTS = {
+  wheel: ['바퀴', '데굴데굴 굴러가.'], track: ['무한궤도', '울퉁불퉁한 길도 잘 가.'], bucket: ['버킷', '흙을 푸는 곳이야.'],
+  arm: ['긴 팔', '쭉 뻗고 굽혀.'], cab: ['운전석', '여기에 앉아서 운전해.'], engine: ['엔진', '차를 움직이는 힘이야.'],
+  bed: ['짐칸', '흙을 싣는 곳이야.'], door: ['문', '열고 타는 곳이야.'], light: ['전조등', '어두울 때 길을 비춰.'],
+  ladder: ['사다리', '높은 곳까지 올라가.'], siren: ['사이렌', '비켜 주세요 하고 알려.'], hose: ['호스', '여기서 물이 나와.'],
+  drum: ['드럼', '빙글빙글 돌면서 섞어.'], chute: ['미끄럼 통로', '콘크리트가 내려오는 길이야.'], hopper: ['깔때기', '재료를 넣는 곳이야.'],
+  blade: ['삽날', '흙을 쭉쭉 밀어.'], pipe: ['배기통', '연기가 나오는 곳이야.'], boom: ['크레인 팔', '아주 높이 올라가.'],
+  hook: ['고리', '무거운 걸 걸어서 들어.'], fork: ['지게발', '상자를 들어 올려.'], mast: ['기둥', '지게발이 오르내리는 길이야.'],
+  roof: ['지붕', '머리를 지켜 줘.'], seat: ['의자', '운전하는 사람이 앉아.'], wing: ['뒷날개', '빨리 달릴 때 꾹 눌러 줘.'],
+  nose: ['앞날개', '바람을 가르며 달려.'], driver: ['운전사', '헬멧을 꼭 써.'], box: ['상자', '지게차가 나르는 짐이야.'],
+  window: ['창문', '밖을 내다보는 곳이야.'],
+};
+const partId = id => id.replace(/\d+$/, '');
+
+function carSVG(id, o = {}) {
+  const c = CARS[id], hex = COLORS[o.color || c.color].hex;
+  return `<svg class="car car-${id} ${o.cls || ''}" viewBox="${o.vb || '0 0 300 184'}" style="--c:${hex}" data-car="${id}" aria-hidden="true"><ellipse class="ground" cx="150" cy="178" rx="132" ry="5" fill="#000" opacity=".14"/><g class="bodyall" stroke="${INK}" stroke-width="3" stroke-linejoin="round">${c.svg()}</g></svg>`;
+}
+
+/* 위에서 본 장난감 차 (첫 화면) : 가운데 (0,0), 오른쪽이 앞 */
+function topCar(hex) {
+  return `<g stroke="${INK}" stroke-width="3" stroke-linejoin="round">
+    <path d="M-24 -24H-8V24H-24ZM12 -24H28V24H12Z" fill="#3a3f4d"/>
+    <rect x="-36" y="-19" width="74" height="38" rx="13" fill="${hex}"/>
+    <path d="M10 -13Q20 0 10 13L2 11V-11Z" fill="#bfe8ff" stroke-width="2.5"/><path d="M-22 -11Q-28 0 -22 11L-16 9V-9Z" fill="#bfe8ff" stroke-width="2.5"/>
+    <rect x="-15" y="-12" width="17" height="24" rx="4" fill="#fff" opacity=".3" stroke="none"/>
+    <path d="M32 -13V-7M32 7V13" stroke="#fff3b0" stroke-width="5" stroke-linecap="round"/></g>`;
+}
+
+/* 주한이: 짧고 까만 직모, 들쑥날쑥한 앞머리, 통통한 볼, 남색 깃의 회색 맨투맨 */
+function juhan(o = {}) {
+  const sleep = o.sleep;
+  return `<svg class="juhan ${o.cls || ''}" viewBox="0 0 200 ${o.h || 220}" aria-hidden="true"><g stroke="${INK}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    ${sleep ? '' : `<g class="arm-w" style="transform-origin:148px 172px"><path d="M146 160Q170 146 178 116L194 124Q188 164 158 186Z" fill="#b4bac5"/><circle cx="187" cy="113" r="13" fill="#ffdcc2"/></g>`}
+    <path d="M42 ${o.h || 220}V190Q44 156 78 152H122Q156 156 158 190V${o.h || 220}Z" fill="#b4bac5"/>
+    <path d="M72 153Q100 178 128 153L122 146H78Z" fill="#27365f"/>
+    <path d="M78 206Q78 190 94 190H108Q110 180 120 181Q130 182 129 190Q128 196 120 196Q119 208 108 208L107 214H101V208H92L91 214H85V207L70 204Z" fill="#27365f" stroke="none"/>
+    <ellipse cx="33" cy="96" rx="11" ry="14" fill="#ffd2b3"/><ellipse cx="167" cy="96" rx="11" ry="14" fill="#ffd2b3"/>
+    <path d="M36 82Q36 26 100 26Q164 26 164 82Q172 154 100 156Q28 154 36 82Z" fill="#ffdcc2"/>
+    <path d="M30 92Q20 14 100 12Q180 14 170 92Q164 84 160 68L150 74L144 56L132 70L122 52L108 69L98 52L84 70L74 55L62 74L54 60L44 72Q40 84 30 92Z" fill="#23222a"/>
+    <path class="ln" d="M70 26Q92 18 114 22" stroke="#5a5a68" stroke-width="5" fill="none"/>
+    <path class="ln" d="M60 86Q68 81 77 85M123 85Q132 81 140 86" stroke="#3a3434" stroke-width="4" fill="none"/>
+    ${sleep ? `<path d="M60 103Q69 110 78 103M122 103Q131 110 140 103" fill="none" stroke-width="4.5"/>`
+      : `<g class="eyes" style="transform-origin:100px 102px"><ellipse cx="70" cy="102" rx="6.5" ry="8" fill="#23222a" stroke="none"/><ellipse cx="130" cy="102" rx="6.5" ry="8" fill="#23222a" stroke="none"/><circle cx="72.5" cy="99" r="2.5" fill="#fff" stroke="none"/><circle cx="132.5" cy="99" r="2.5" fill="#fff" stroke="none"/></g>`}
+    <ellipse cx="54" cy="122" rx="14" ry="9" fill="#ff9d8d" opacity=".55" stroke="none"/><ellipse cx="146" cy="122" rx="14" ry="9" fill="#ff9d8d" opacity=".55" stroke="none"/>
+    <path d="M96 113Q100 117 104 113" fill="none" stroke="#d99a7c" stroke-width="3.5"/>
+    ${sleep ? `<path d="M93 130Q100 135 107 130" fill="none"/>` : `<path d="M82 125Q100 130 118 125Q115 145 100 145Q85 145 82 125Z" fill="#b5394a"/><path d="M87 127.5Q100 131 113 127.5L111 133H89Z" fill="#fff" stroke="none"/>`}
+  </g></svg>`;
+}
+
+/* ===== 더 많은 차 : 비슷하지만 다른 중장비와 일하는 차 ===== */
+Object.assign(CARS.excavator, { name: '크롤러 굴착기', job: '무한궤도로 다니며 흙을 푸는', jobEnd: '무한궤도로 다니며 흙을 푸지', does: '무한궤도로 다니며 흙을 푸는 굴착기야.', clue: '무한궤도가 있고 긴 팔에 버킷이 달린 차야.', shadow: '무한궤도에 버킷이 달렸으니까' });
+Object.assign(CARS.fire, { clue: '사다리와 동그란 호스가 있는 차야.' });
+Object.assign(CARS.crane, { clue: '바퀴가 있고 길쭉한 팔 끝에 고리가 달린 차야.' });
+Object.assign(PARTS, {
+  roll: ['쇠 롤러', '땅을 납작하게 꾹꾹 눌러.'], basket: ['바구니', '소방관 아저씨가 타는 곳이야.'], gate: ['뒷문', '쓰레기를 꿀꺽 삼켜.'], jib: ['가로 팔', '아주 길게 뻗어 있어.'],
+  tower: ['탑', '하늘 높이 서 있어.'], weight: ['무게추', '넘어지지 않게 잡아 줘.'], stretcher: ['뒷문', '아픈 사람을 태우는 문이야.'], tank: ['짐칸', '쓰레기를 꾹꾹 눌러 담아.'], stand: ['받침대', '흔들리지 않게 버텨 줘.']
+});
+const cabFront = (x, o = {}) => { /* 앞이 둥근 트럭 머리 : x = 왼쪽 끝 */
+  return `<g data-part="cab"><path d="M${x} 146V68Q${x} 56 ${x + 12} 56H${x + 54}Q${x + 65} 56 ${x + 68} 66L${x + 80} 104Q${x + 86} 106 ${x + 86} 116V146Z" fill="var(--c)"/>${shade(`M${x + 1} 136H${x + 85}V145H${x + 1}Z`)}${glass(`M${x + 12} 67H${x + 50}Q${x + 55} 67 ${x + 57} 72L${x + 66} 100H${x + 12}Z`)}${shine(`M${x + 18} 71H${x + 29}L${x + 20} 96H${x + 18}Z`)}<rect x="${x + 68}" y="138" width="24" height="12" rx="4" fill="#dfe5ee"/></g>
+  <g data-part="door" data-piece="door"><path d="M${x + 12} 105H${x + 48}V140H${x + 12}Z" fill="var(--c)"/><path d="M${x + 19} 114H${x + 30}" class="ln" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+  <g data-part="light" data-piece="light"><rect class="lamp" x="${x + 70}" y="114" width="17" height="17" rx="6" fill="#fff3b0"/></g>`; };
+
+const MORE = {
+  wheelex: {
+    name: '바퀴 굴착기', color: 'green', size: 'big', job: '바퀴로 다니며 흙을 푸는', jobEnd: '바퀴로 다니며 흙을 푸지', does: '바퀴로 씽씽 다니며 흙을 푸는 굴착기야.',
+    clue: '바퀴가 있고 긴 팔에 버킷이 달린 차야.', shadow: '바퀴에 버킷이 달렸으니까', feats: [], sound: 'dig', actMs: 5200,
+    pieces: ['bucket', 'wheel1', 'cab', 'arm', 'wheel2'],
+    parts: { bucket: [262, 122], arm: [215, 60], cab: [143, 76], engine: [78, 106], wheel1: [66, 154], wheel2: [170, 154] },
+    svg: () => `<path d="M34 134H206V150H34Z" fill="#5b6376"/><path d="M20 132H34V158H16Z" fill="${GRAY}"/><path d="M206 138H222V150H206Z" fill="#6b7488"/>` + CARS.excavator.svg().replace(track(38, 138, 154, 40), '') + wheel(66, 154, 24, { n: 1 }) + wheel(170, 154, 24, { n: 2 }) },
+
+  roller: {
+    name: '로드롤러', color: 'orange', size: 'big', job: '땅을 납작하게 누르는', jobEnd: '땅을 납작하게 누르지', does: '무거운 쇠 롤러로 길을 납작하게 누르는 차야.',
+    clue: '앞에 커다란 쇠 롤러가 있는 차야.', shadow: '앞에 커다란 쇠 롤러가 있으니까', feats: [], sound: 'push', actMs: 4400,
+    pieces: ['roll', 'wheel', 'roof', 'engine', 'seat'],
+    parts: { roll: [230, 138], wheel: [78, 146], roof: [120, 34], seat: [116, 84], engine: [62, 104] },
+    svg: () => `
+      <path class="ln" d="M84 92V42M158 104V42" fill="none" stroke-width="10"/><path class="ln" d="M84 92V42M158 104V42" fill="none" stroke="#6b7488" stroke-width="5"/>
+      <g data-part="roof" data-piece="roof"><path d="M68 28H176Q184 36 176 44H68Q60 36 68 28Z" fill="var(--c)"/></g>
+      <g data-part="seat" data-piece="seat"><path d="M98 62Q98 56 106 56Q112 56 113 62L117 86H138Q144 86 144 94V104H100Z" fill="#4a5164"/></g>
+      <path class="ln" d="M168 106L156 78M147 82L166 73" fill="none" stroke-width="5.5" stroke-linecap="round"/>
+      <g data-part="engine" data-piece="engine"><path d="M34 132V98Q34 84 48 84H86L96 102V132Z" fill="var(--c)"/>${shade('M35 120H95V131H35Z')}<path class="ln" d="M46 96H72M46 104H72M46 112H72" fill="none" stroke-width="3.5" stroke-linecap="round"/></g>
+      <path d="M94 102H176L190 118V140H94Z" fill="var(--c)"/><path d="M110 112H168V126H110Z" fill="#2b3040" stroke="none"/><path d="M116 126L126 112H136L126 126ZM138 126L148 112H158L148 126Z" fill="#ffc71f" stroke="none"/>
+      <path d="M186 112H234V104H246V142H234V126H186Z" fill="#5b6376"/>
+      <g data-part="roll" data-piece="roll"><g class="wheel" style="transform-origin:230px 138px"><circle cx="230" cy="138" r="40" fill="#b3bccb"/><circle class="ln" cx="230" cy="138" r="32" fill="none" stroke="#8b94a8" stroke-width="3"/><path class="ln" d="M230 108V120M230 156V168M200 138H212M248 138H260" stroke="#7c859a" stroke-width="6" stroke-linecap="round" fill="none"/></g></g>
+      <path d="M196 98Q230 78 264 98L260 106Q230 90 200 106Z" fill="var(--c)"/><path d="M224 100H238V142H224Z" fill="var(--c)"/><circle cx="231" cy="138" r="8" fill="#dfe5ee" stroke-width="2.5"/>
+      ${wheel(78, 146, 32, { n: '' })}<path class="flat ln" d="M150 178H296" stroke="#5b6376" stroke-width="7" fill="none" stroke-linecap="round"/>` },
+
+  loader: {
+    name: '휠로더', color: 'yellow', size: 'big', job: '큰 버킷으로 흙을 퍼 올리는', jobEnd: '큰 버킷으로 흙을 퍼 올리지', does: '앞에 달린 큰 버킷으로 흙을 퍼 올리는 차야.',
+    clue: '큰 바퀴가 있고 앞에 넓은 버킷이 달린 차야.', shadow: '큰 바퀴에 넓은 버킷이 달렸으니까', feats: [], sound: 'dig', actMs: 5000,
+    pieces: ['bucket', 'wheel1', 'cab', 'wheel2', 'engine'],
+    parts: { bucket: [266, 134], arm: [204, 104], cab: [120, 70], engine: [50, 110], wheel1: [72, 148], wheel2: [182, 148] },
+    svg: () => `
+      <path d="M40 124H214V146H40Z" fill="#5b6376"/>
+      <g data-part="engine" data-piece="engine"><path d="M22 134V100Q22 86 38 86H92V134Z" fill="var(--c)"/>${shade('M23 122H91V133H23Z')}<path class="ln" d="M34 98H60M34 106H60M34 114H60" fill="none" stroke-width="3.5" stroke-linecap="round"/></g>
+      <path d="M140 134V104H190L206 122V134Z" fill="var(--c)"/>
+      <g data-part="cab" data-piece="cab"><path d="M88 134V46H148L158 98V134Z" fill="var(--c)"/><path d="M80 34H158V46H80Z" fill="var(--c)"/>${glass('M98 56H140L148 96H98Z')}${shine('M104 60H116L106 92H104Z')}<path class="ln" d="M98 104H146V126H98ZM105 111H116" fill="none" stroke-width="3" stroke-linecap="round"/></g>
+      <g class="lift" style="transform-origin:158px 106px">
+        <g class="scoop" style="transform-origin:236px 144px"><g class="sdirt"><path d="M244 112Q252 92 268 98Q284 92 292 116Z" fill="#9a6a3f"/></g><g data-part="bucket" data-piece="bucket"><path d="M236 104L300 114L304 122L288 122Q262 126 262 146L306 166L300 172H248Q230 168 230 144Z" fill="${GRAY}"/>${shade('M232 146Q232 168 250 170H298L262 154Z')}</g></g>
+        <g data-part="arm"><path d="M150 98H172L244 138Q246 150 234 152L152 116Z" fill="var(--c)"/><circle cx="160" cy="107" r="5.5" fill="#dfe5ee" stroke-width="2.5"/><circle cx="236" cy="144" r="5" fill="#dfe5ee" stroke-width="2.5"/></g></g>
+      ${wheel(72, 148, 30, { n: 1, rim: '#ffd24a' })}${wheel(182, 148, 30, { n: 2, rim: '#ffd24a' })}` },
+
+  tower: {
+    name: '타워크레인', color: 'yellow', size: 'big', noun: '크레인', fixed: true, job: '높은 건물에 짐을 올리는', jobEnd: '높은 건물에 짐을 올리지', does: '높은 건물을 지을 때 쓰는 키다리 크레인이야.',
+    clue: '바퀴가 없고 하늘 높이 서 있는 크레인이야.', shadow: '키가 크고 긴 팔이 옆으로 뻗었으니까', feats: [], sound: 'lift', actMs: 5200,
+    pieces: ['jib', 'tower', 'hook', 'weight', 'cab'],
+    parts: { jib: [220, 26], tower: [98, 116], hook: [206, 78], weight: [30, 40], cab: [128, 50], stand: [98, 172] },
+    svg: () => { let x = ''; for (let i = 0; i < 5; i++) x += `M86 ${64 + i * 20}L110 ${84 + i * 20}M110 ${64 + i * 20}L86 ${84 + i * 20}`; let z = ''; for (let i = 0; i < 9; i++) z += `L${118 + i * 20} ${i % 2 ? 31 : 21}`; return `
+      <g data-part="stand"><path d="M56 164H140L148 179H48Z" fill="#8b94a8"/></g>
+      <path class="ln" d="M98 -6L28 22M98 -6L262 20" fill="none" stroke-width="3.5"/>
+      <g data-part="tower" data-piece="tower"><path d="M82 44H114V165H82Z" fill="#fff" stroke="none" opacity=".01"/><path class="ln" d="${x}" fill="none" stroke-width="4"/><path d="M80 34H88V165H80ZM108 34H116V165H108Z" fill="var(--c)"/></g>
+      <path d="M90 22L98 -10L106 22Z" fill="var(--c)"/>
+      <path d="M14 18H100V34H14Z" fill="var(--c)"/>
+      <g data-part="jib" data-piece="jib"><path d="M98 16H286L292 26L286 36H98Z" fill="var(--c)"/><path class="ln" d="M100 31${z}" fill="none" stroke-width="3"/></g>
+      <g data-part="weight" data-piece="weight"><path d="M16 32H46V58H16Z" fill="#8b94a8"/></g>
+      <g data-part="cab" data-piece="cab"><path d="M114 38H146V52L138 66H114Z" fill="var(--c)"/>${glass('M121 44H140V51L135 59H121Z')}</g>
+      <g class="trolley"><path d="M194 34H220V43H194Z" fill="#6b7488"/><g data-part="hook" data-piece="hook"><path class="ln rope" d="M207 43V70" fill="none" stroke-width="4"/><g class="hk"><path d="M197 68H217V80H197Z" fill="#e8393f"/><path class="ln" d="M207 80V85Q216 87 214 94Q208 101 201 95" fill="none" stroke-width="5.5" stroke-linecap="round"/></g></g><g class="beam"><path d="M176 104H238V114H176Z" fill="#c98f52"/><path class="ln" d="M207 94L184 104M207 94L230 104" fill="none" stroke-width="3"/></g></g>`; } },
+
+  ladder: {
+    name: '고가사다리차', color: 'red', size: 'big', job: '바구니로 높은 곳에 올라가는', jobEnd: '바구니로 높은 곳에 올라가지', does: '아주 긴 사다리와 바구니로 높은 곳에 올라가는 소방차야.',
+    clue: '아주 긴 사다리 끝에 바구니가 달린 차야.', shadow: '긴 사다리 끝에 바구니가 있으니까', feats: ['siren', 'ladder'], sound: 'fire', actMs: 5400,
+    pieces: ['basket', 'ladder', 'wheel1', 'door', 'wheel3'],
+    parts: { basket: [272, 40], ladder: [130, 58], siren: [204, 82], stand: [146, 160], door: [214, 122], cab: [236, 84], light: [268, 122], wheel1: [54, 156], wheel2: [104, 156], wheel3: [226, 156] },
+    svg: () => { const r = (a, b) => { let s = ''; for (let i = a; i <= b; i += 18) s += `M${i} 51V61`; return s; }; return `
+      <path d="M12 116H192V146H12Z" fill="var(--c)"/><path d="M13 122H191V131H13Z" fill="#fff" stroke="none"/>${shade('M13 136H191V145H13Z')}
+      <g data-part="stand"><path d="M136 140H156V168H162V176H130V168H136Z" fill="${GRAY}"/></g>
+      <path d="M30 116V96Q30 88 38 88H76Q84 88 84 96V116Z" fill="#6b7488"/>
+      ${cabFront(188)}
+      <g data-part="siren"><path d="M196 58V52Q196 45 206 45Q216 45 216 52V58Z" fill="#3f9bff" class="blink" transform="translate(4 0)"/></g>
+      <g class="lad2" style="transform-origin:54px 78px"><path d="M44 64H64V92H44Z" fill="#8b94a8"/>
+        <g data-part="ladder" data-piece="ladder"><path d="M36 42H196V49H36ZM36 62H196V69H36Z" fill="#e6ebf2"/><path class="ln" d="${r(50, 188).replace(/51V61/g, '49V62')}" fill="none" stroke-width="4.5"/></g>
+        <g class="ext"><path d="M150 46H256V51H150ZM150 59H256V64H150Z" fill="#ffd24a"/><path class="ln" d="${r(166, 250)}" fill="none" stroke-width="4"/>
+          <g class="bsk" style="transform-origin:258px 55px"><g data-part="basket" data-piece="basket"><path d="M252 28H292V62H252Z" fill="#fff" stroke="none" opacity=".01"/><path class="ln" d="M256 30H290M256 30V46M273 30V46M290 30V46" fill="none" stroke-width="4.5"/><path d="M252 44H294V62H252Z" fill="#ffc71f"/></g></g></g></g>
+      ${wheel(54, 156, 22, { n: 1 })}${wheel(104, 156, 22, { n: 2 })}${wheel(226, 156, 22, { n: 3 })}`; } },
+
+  ambulance: {
+    name: '구급차', color: 'white', size: 'big', job: '아픈 사람을 태우는', jobEnd: '아픈 사람을 태우지', does: '아픈 사람을 태우고 병원으로 빨리 가는 차야.',
+    clue: '하얗고 네모난 몸에 초록 띠가 있는 차야.', shadow: '네모난 몸에 사이렌이 있으니까', feats: ['siren'], sound: 'siren', actMs: 3800,
+    pieces: ['siren', 'wheel1', 'door', 'stretcher', 'wheel2'],
+    parts: { siren: [176, 42], stretcher: [34, 98], door: [212, 116], window: [236, 82], light: [280, 122], wheel1: [72, 154], wheel2: [234, 154] },
+    svg: () => `
+      <path d="M16 148V62Q16 50 28 50H214Q228 50 236 62L262 98L280 104Q292 108 292 122V148Z" fill="var(--c)"/>
+      <path d="M17 112H291V126H17Z" fill="#31ad55" stroke="none"/><path d="M17 126H292V131H17Z" fill="#e8393f" stroke="none"/><path d="M16 148V62Q16 50 28 50H214Q228 50 236 62L262 98L280 104Q292 108 292 122V148Z" fill="none"/>
+      <g data-part="stretcher" data-piece="stretcher"><path d="M17 58H50V142H17Z" fill="var(--c)"/>${glass('M24 66H43V90H24Z')}<path d="M18.5 112H48.5V126H18.5Z" fill="#31ad55" stroke="none"/><path class="ln" d="M43 98V106" fill="none" stroke-width="5" stroke-linecap="round"/></g>
+      <text x="118" y="96" text-anchor="middle" font-size="34" font-weight="900" fill="#31ad55" stroke="none">구급</text>
+      <path d="M176 51V147" class="ln" fill="none"/>
+      <g data-part="window">${glass('M222 62Q226 62 230 68L250 98H222Z')}</g>
+      <g data-part="door" data-piece="door"><path d="M184 58H218V142H184Z" fill="var(--c)"/>${glass('M190 66H212V98H190Z')}<path d="M185.5 112H216.5V126H185.5Z" fill="#31ad55" stroke="none"/><path class="ln" d="M190 105H200" fill="none" stroke-width="5" stroke-linecap="round"/></g>
+      <g data-part="siren" data-piece="siren"><path d="M156 46V40Q156 32 164 32H176V46Z" fill="#ef4a4f" class="blink"/><path d="M176 46V32H188Q196 32 196 40V46Z" fill="#3f9bff" class="blink b2"/><path d="M150 44H202V51H150Z" fill="#dfe5ee"/></g>
+      <g data-part="light"><rect class="lamp" x="274" y="112" width="17" height="15" rx="6" fill="#fff3b0"/></g>
+      ${wheel(72, 154, 24, { n: 1 })}${wheel(234, 154, 24, { n: 2 })}` },
+
+  garbage: {
+    name: '쓰레기차', color: 'green', size: 'big', job: '쓰레기를 모으는', jobEnd: '쓰레기를 모으지', does: '골목을 다니며 쓰레기를 모으는 고마운 차야.',
+    clue: '뒷문으로 쓰레기를 꿀꺽 삼키는 차야.', shadow: '커다란 짐칸에 뒷문이 있으니까', feats: [], sound: 'dump', actMs: 4800,
+    pieces: ['gate', 'wheel1', 'tank', 'door', 'wheel2'],
+    parts: { gate: [30, 100], tank: [118, 90], cab: [236, 82], door: [226, 122], light: [274, 122], wheel1: [82, 154], wheel2: [232, 154] },
+    svg: () => `
+      <path d="M40 134H200V150H40Z" fill="#5b6376"/>
+      <g data-part="tank" data-piece="tank"><path d="M54 140V60Q54 44 72 44H176Q188 44 188 56V140Z" fill="var(--c)"/>${shade('M55 126H187V139H55Z')}${shine('M66 56Q70 51 78 51H168V56H78Q72 56 70 62Z')}<path class="ln" d="M86 62V122M118 62V122M150 62V122" fill="none" stroke-width="4"/></g>
+      <g class="gate" style="transform-origin:58px 48px"><g data-part="gate" data-piece="gate"><path d="M60 44V142H28Q10 138 12 112L34 54Q38 44 48 44Z" fill="#ffc71f"/><path d="M24 104H50V130H26Q20 118 24 104Z" fill="#454b5b"/><path class="ln" d="M42 60H52M39 70H52M36 80H52" fill="none" stroke-width="3.5"/></g></g>
+      <g class="bag"><path d="M-8 178Q-18 150 -2 146L-6 136H12L8 146Q24 150 14 178Z" fill="#4a5164"/></g>
+      ${cabFront(196)}
+      ${wheel(82, 154, 24, { n: 1 })}${wheel(236, 154, 24, { n: 2 })}` },
+
+  tow: {
+    name: '견인차', color: 'blue', size: 'small', job: '고장 난 차를 끄는', jobEnd: '고장 난 차를 끌지', does: '고장 난 차를 고리에 걸어 끌고 가는 차야.',
+    clue: '뒤에 짧은 팔과 고리가 있는 차야.', shadow: '뒤에 짧은 팔과 고리가 있으니까', feats: [], sound: 'lift', actMs: 4800,
+    pieces: ['hook', 'arm', 'wheel1', 'door', 'wheel2'],
+    parts: { hook: [40, 100], arm: [88, 78], cab: [220, 82], door: [208, 122], light: [258, 122], wheel1: [80, 154], wheel2: [214, 154] },
+    svg: () => `
+      <path d="M34 120H180V146H34Z" fill="var(--c)"/>${shade('M35 136H179V145H35Z')}<path d="M60 112H176V122H60Z" fill="#6b7488"/><path d="M46 126H66V136H46ZM86 126H106V136H86ZM126 126H146V136H126Z" fill="#fff" stroke="none" opacity=".85"/>
+      <g class="towarm" style="transform-origin:140px 112px">
+        <g class="thook" style="transform-origin:42px 54px"><g data-part="hook" data-piece="hook"><path class="ln rope" d="M42 54V88" fill="none" stroke-width="4"/><g class="hk"><path d="M32 86H52V98H32Z" fill="#ffc71f"/><path class="ln" d="M42 98V103Q51 105 49 112Q43 119 36 113" fill="none" stroke-width="5.5" stroke-linecap="round"/></g></g></g>
+        <g data-part="arm" data-piece="arm"><path d="M132 114L34 56Q32 46 44 46L152 104Q152 116 132 114Z" fill="#ffc71f"/><circle cx="42" cy="52" r="5" fill="#dfe5ee" stroke-width="2.5"/></g></g>
+      <path d="M120 114L132 92H156V114Z" fill="#454b5b"/>
+      ${cabFront(176)}<path d="M196 56V49H226V56Z" fill="#ff8629" class="blink"/>
+      ${wheel(80, 154, 24, { n: 1 })}${wheel(214, 154, 24, { n: 2 })}` },
+};
+Object.assign(CARS, MORE);
+/* 비슷한 차끼리 나란히 */
+CAR_IDS.splice(0, CAR_IDS.length, 'excavator', 'wheelex', 'loader', 'bulldozer', 'roller', 'dump', 'mixer', 'crane', 'tower', 'forklift', 'fire', 'ladder', 'ambulance', 'police', 'garbage', 'tow', 'sports', 'race');
+
+/* ===== 수와 말 : 놀이 파일들이 함께 쓴다. 음성 문장에는 숫자 글자(3)를 쓰지 않고 말(셋, 세, 삼)로 쓴다 ===== */
+const NAT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];      /* 세는 말 */
+const MOD = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];        /* 세 대, 네 개 */
+const SINO = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'];                 /* 숫자 이름 */
+const RANGE = { 1: 3, 2: 5, 3: 10 };                                                       /* 단계마다 다루는 가장 큰 수 */
+const cnt = (n, unit = '대') => `${MOD[n]} ${unit}`;
+/* 놀이 등록 : { id, name, place, icon():svg 글, run(), lines():[{name, lines:[문장]}] } */
+const GAMES = [];
+
+/* ===== 문제 틀 ===== */
+let Q = null, idleT = 0;
+const TITLE = new Proxy({}, { get: (_, id) => (GAMES.find(g => g.id === id) || { name: '' }).name }); /* 놀이 파일이 나중에 등록되므로 그때그때 찾는다 */
+const CALL = '주한아!', LOOK = '살짝 움직이는 걸 잘 봐.';
+
+function gameLoop(g, bg, make) {
+  const sc = playFrame(g, null, () => { if (Q && Q.sc === sc && !Q.done) Q.repeat(); });
+  sc.node.style.setProperty('--bg', bg);
+  const st = $('.stage', sc.node), keep = cleanups.length; let qn = 0; /* 집, 다시 듣기 단추는 문제가 바뀌어도 그대로 둔다 */
+  const next = () => {
+    if (!alive(sc)) return; if (S.over) return endScene();
+    const old = $('.qbox', st), box = el('qbox'); if (old) { old.classList.remove('on'); old.style.pointerEvents = 'none'; setTimeout(() => old.remove(), 420); }
+    st.append(box); cleanups.splice(keep).forEach(f => f()); cleanups.push(() => clearTimeout(idleT));
+    const q = Q = { g, sc, box, lv: level(g), wrongs: 0, wrongAt: 0, done: false, bad: new Set(), tags: [], prompt: [], hint: [], nudge() {},
+      repeat() { say(this.prompt); arm(); },
+      wrong(hint, tag) { const now = Date.now(); if (this.done || now - this.wrongAt < 1000) return false; this.wrongAt = now; this.wrongs++; if (tag) this.bad.add(tag); noteWrong(g); if (this.wrongs === 1) say(hint || this.hint); else { say(hint ? [].concat(hint) : [LOOK]); this.nudge(); } arm(); return true; }, /* 톡톡 두 번 누른 것은 한 번으로 친다 */
+      async right(praise, during, ms = 900) {
+        if (this.done) return; this.done = true; clearTimeout(idleT); noteRight(g, !this.wrongs);
+        for (const t of this.tags) record(g, [t], this.tagged ? !this.bad.has(t) : !this.wrongs);
+        Snd.play('good'); wiggle($('.rail .juhan', sc.node), 'happy'); if (during) during();
+        await Promise.all([say(praise), wait(1500)]); if (!alive(sc)) return; await wait(ms); next();
+      } };
+    const arm = () => { clearTimeout(idleT); let n = 0; const tick = () => { idleT = setTimeout(() => { if (!alive(sc) || Q !== q || q.done || S.menu || document.hidden) return; if (!Voice.busy && activePtr === null) { say(q.prompt); n++; } if (n < 2) tick(); }, 16000); }; tick(); };
+    make(q, box); requestAnimationFrame(() => box.classList.add('on'));
+    if (!q.wait) say(qn % 3 === 0 ? [CALL, ...q.prompt] : q.prompt); arm(); qn++;
+  };
+  next();
+}
+function cards(box, opts, pickFn) {
+  return opts.map(o => { const c = el('card ' + (o.small ? 'small' : ''), `<div class="fit">${o.html}</div>`, 'button'); c.dataset.key = o.key; box.append(c); onTap(c, () => pickFn(o, c)); return c; });
+}
+const celebrate = (cs, c) => { cs.forEach(x => x !== c && x.classList.add('dim')); c.classList.add('right'); const v = $('svg.car', c); if (v) act(v, CARS[v.dataset.car].actMs); };
+const carOpt = id => ({ key: id, small: CARS[id].size === 'small', html: carSVG(id) });
+
+
+/* ===== 시작, 첫 화면(숫자 마을) ===== */
+const HELLO = ['주한아, 안녕!', '여기는 숫자 마을이야.', '어디로 가 볼까?'];
+const NUM_COL = ['#e8393f', '#ff8629', '#f2b600', '#31ad55', '#2583ea'];
+/* 큰 숫자 한 글자 : 가운데 (x, y). 모양은 놀이에서 보는 숫자와 같다 */
+const bigNum = (t, x, y, size, col) => { const k = size / 128, d = FIND_PATH[t]; return `<g transform="translate(${x} ${y}) scale(${k}) translate(-50 -70)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${INK}" stroke-width="35"/><path d="${d}" stroke="${col}" stroke-width="21"/></g>`; };
+/* 1 2 3 을 이고 가는 차 : 시작 화면 */
+const heroNums = () => `<svg class="nums" viewBox="0 0 300 110">${[1, 2, 3].map((n, i) => bigNum(n, 62 + i * 88, 56, 96, NUM_COL[[0, 2, 3][i]])).join('')}</svg>`;
+let homeAt = 0;
+
+/* 안드로이드에서는 주소창이 눌리지 않게 전체 화면으로 */
+function goFull() { const d = document.documentElement; if (/Android/i.test(navigator.userAgent) && d.requestFullscreen && !document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches) { try { d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) {} } }
+
+function startScreen() {
+  const n = el('start', `<h1>주한이의 숫자 놀이</h1><div class="hero">${heroNums()}${juhan({ h: 200 })}<div class="topbox">${carSVG('sports', { cls: 'roll' })}</div></div><button class="btn go" aria-label="시작">${ICON.play}</button>`);
+  show('start', n); addGear(n); if (typeof PWA !== 'undefined') PWA.mount(n);
+  onTap($('.go', n), () => { Snd.init(); goFull(); S.running = true; Snd.play('horn'); goHome(true); });
+}
+
+/* 숫자 마을 : 곧은 큰길 옆으로 기찻길이 나란히 가고, 정거장 다섯 곳이 길 양쪽에 있다 */
+const HOUSE = (n, col) => `<path d="M-34 -8H34V44H-34Z" fill="#fff"/><path d="M-44 -6L0 -46L44 -6Z" fill="${col}"/>${bigNum(n, 0, 18, 40, col)}`;
+const TREE = `<circle r="26" fill="#4ea94b"/><circle cx="-7" cy="-7" r="11" fill="#7ecb62" stroke="none"/>`;
+/* 기관차가 앞(왼쪽), 그 뒤로 1 2 3 : turn 만큼 돌려도 숫자는 바로 선다 */
+const TRAIN = turn => `<path d="M-100 0H104" stroke-width="7"/><path d="M-58 -17H-92Q-108 -14 -108 0Q-108 14 -92 17H-58Z" fill="#2583ea"/><path d="M-84 -10Q-94 0 -84 10L-76 8V-8Z" fill="#bfe8ff" stroke-width="2.5"/>${[1, 2, 3].map((k, i) => `<rect x="${-48 + i * 55}" y="-19" width="48" height="38" rx="8" fill="#fff"/><g transform="translate(${-24 + i * 55} 0) rotate(${-turn})">${bigNum(k, 0, 0, 34, NUM_COL[[0, 2, 3][i]])}</g>`).join('')}`;
+function goHome(hello) {
+  if (S.over) return endScene();
+  const n = el('home'), sc = show('home', n); addGear(n);
+  const draw = () => {
+    const w = app.clientWidth, h = app.clientHeight, land = w >= h, long = Math.max(980, 600 * Math.max(w, h) / Math.min(w, h)), W = land ? long : 600, H = land ? 600 : long;
+    const pt = (f, s) => land ? [f * long, s] : [s, f * long], F = [.18, .34, .5, .66, .82], ROAD = 262, RAIL = 341, sz = 200;
+    const side = i => i % 2 ? 482 : 110, line = (s, a = -1, b = 2) => `M${pt(a, s)}L${pt(b, s)}`;
+    const cross = (f, s, wd, len) => { const [x, y] = pt(f, s); return land ? [x - wd / 2, y - len / 2, wd, len] : [x - len / 2, y - wd / 2, len, wd]; }, box = r => `x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}"`;
+    const at = (f, s, svg, k = 1) => `<g transform="translate(${pt(f, s)}) scale(${k})">${svg}</g>`;
+    const turn = land ? 0 : 90, [tx, ty] = pt(.5, RAIL), old = $('svg.mat', n); if (old) old.remove();
+    n.insertAdjacentHTML('afterbegin', `<svg class="mat" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><g stroke="${INK}" stroke-width="3.5" stroke-linejoin="round">
+      ${GAMES.map((g, i) => i % 2 ? `<path d="M${pt(F[i], ROAD)}L${pt(F[i], 420)}" stroke="#f7e3b4" stroke-width="46"/>` : `<path d="M${pt(F[i], ROAD)}L${pt(F[i], 180)}" stroke="#f7e3b4" stroke-width="46"/>`).join('')}
+      <path d="${line(ROAD)}" stroke-width="80"/><path d="${line(ROAD)}" stroke="#6a7284" stroke-width="73"/><path d="${line(ROAD)}" stroke="#fff" stroke-width="5" stroke-dasharray="24 20"/>
+      <path d="${line(RAIL)}" stroke="#a87442" stroke-width="42" stroke-dasharray="9 13"/><path d="${line(RAIL - 11)}${line(RAIL + 11)}" stroke="#5b6376" stroke-width="5"/>
+      ${GAMES.map((g, i) => i % 2 ? `<rect ${box(cross(F[i], RAIL, 54, 46))} rx="6" fill="#f7e3b4"/>` : '').join('')}
+      ${GAMES.map((g, i) => { const [x, y] = pt(F[i], ROAD); return `<circle cx="${x}" cy="${y}" r="25" fill="#ffffff" opacity=".5" stroke="none"/>`; }).join('')}
+      ${at(.34, 104, HOUSE(1, NUM_COL[0]))}${at(.66, 104, HOUSE(2, NUM_COL[3]))}${at(.5, 484, HOUSE(3, NUM_COL[1]))}
+      ${at(.34, 188, TREE, .7)}${at(.66, 188, TREE, .7)}${at(.5, 412, TREE, .7)}${at(.035, 60, TREE)}${at(.965, 100, TREE)}${at(.03, 176, TREE, .8)}${at(.885, 420, TREE)}${at(.82, 412, TREE, .7)}
+      <g transform="translate(${tx} ${ty}) rotate(${turn})"><g class="choo">${TRAIN(turn)}</g></g>
+      ${GAMES.map((g, i) => { const [x, y] = pt(F[i], side(i)), t = g.name, lw = t.length * 23 + 34; return `<g class="place" data-i="${i}" data-id="${g.id}" transform="translate(${x - sz / 2} ${y - sz / 2})"><rect width="200" height="214" fill="#fff" opacity="0" stroke="none"/><g class="plate" style="transform-origin:100px 100px">${g.icon()}</g><g transform="translate(100 196)"><rect x="${-lw / 2}" y="-18" width="${lw}" height="36" rx="18" fill="#fff"/><text y="8" text-anchor="middle" font-size="23" font-weight="800" fill="${INK}" stroke="none">${t}</text></g></g>`; }).join('')}
+      ${(([x, y]) => `<svg x="${x - 72}" y="${y - 75}" width="144" height="150" viewBox="0 0 200 200">${juhan({ h: 200 })}</svg>`)(pt(.1, land ? 500 : 490))}
+      <g class="mycar">${topCar('#e8393f')}</g></g></svg>`);
+    const car = $('.mycar', n), put = (f, dir) => { const [x, y] = pt(f, ROAD); car.setAttribute('transform', `translate(${x} ${y}) rotate(${turn + (dir < 0 ? 180 : 0)}) scale(1.05)`); };
+    put(F[homeAt], 1);
+    let busy = false;
+    $$('.place', n).forEach(g => onTap(g, async () => {
+      if (busy || !alive(sc) || S.over) return; busy = true; const i = +g.dataset.i, a = F[homeAt], b = F[i], ms = Math.min(2600, 900 + Math.abs(b - a) * 2400), dir = b < a ? -1 : 1;
+      Snd.play('go'); $('.plate', g).style.transform = 'scale(1.06)'; const talk = say(GAMES[i].go), t0 = performance.now();
+      await new Promise(res => { const step = t => { if (!alive(sc)) return res(); const k = Math.min(1, (t - t0) / ms), e = k * k * (3 - 2 * k); put(a + (b - a) * e, dir); k < 1 ? requestAnimationFrame(step) : res(); }; a === b ? setTimeout(res, 700) : requestAnimationFrame(step); });
+      await Promise.race([talk, wait(900)]); homeAt = i; if (alive(sc)) openPlace(GAMES[i].id);
+    }));
+  };
+  draw(); relayout = draw;
+  if (hello === true) say(HELLO);
+}
+function openPlace(id) { const g = GAMES.find(x => x.id === id); if (g) { S.lastGame = id; g.run(); } }
+
+/* ===== 세어 보기 : 하나씩 누르면서 세고, 모두 몇인지 숫자로 고른다 ===== */
+const COUNT_T = {
+  ask: id => `${j(CARS[id].name, '을/를')} 세어 보자.`, wheels: '트럭 바퀴를 세어 보자.', tap: '하나씩 눌러 봐.', rest: { 대: '아직 안 센 차도 눌러 봐.', 개: '아직 안 센 바퀴도 눌러 봐.' },
+  all: (n, u) => `모두 ${cnt(n, u)}!`, how: { 대: '모두 몇 대일까?', 개: '모두 몇 개일까?' }, pick: { 대: '몇 대인지 숫자를 골라 봐.', 개: '몇 개인지 숫자를 골라 봐.' }, yes: '맞아!', again: '같이 세어 보자.'
+};
+const COUNT_IDS = CAR_IDS.filter(k => !CARS[k].fixed && k !== 'race'), COUNT_W = 8; /* 경주용 차는 몸에 7이 적혀 있어서 뺀다. 바퀴는 많아도 여덟 개 */
+let count_n = 0, count_id = '', count_wheel = false;
+/* 바퀴가 꼭 n개인 큰 트럭. 바퀴 사이는 62, 전체 너비는 62n+50 */
+const count_x = i => 56 + i * 62, count_w = n => 62 * n + 50;
+const count_load = {
+  box: (x, w) => { let s = ''; const k = Math.max(1, Math.round(w / 46)), g = w / k; for (let i = 0; i < k; i++) s += `<path d="M${x + i * g + 2} 66H${x + (i + 1) * g - 2}V118H${x + i * g + 2}Z" fill="#d79a58"/><path d="M${x + (i + .5) * g - 5} 67H${x + (i + .5) * g + 5}V117H${x + (i + .5) * g - 5}Z" fill="#f3dcab" stroke="none"/>`; return s; },
+  log: (x, w) => [[0, 96], [5, 74], [10, 52]].map(([d, y]) => `<rect x="${x + d}" y="${y}" width="${w - d * 2}" height="22" rx="11" fill="#a06a3c"/><path class="ln" d="M${x + d + 16} ${y + 8}H${x + w * .5}M${x + w * .4} ${y + 15}H${x + w - d - 14}" fill="none" stroke="#6b4423" stroke-width="2.5" stroke-linecap="round"/>`).join(''),
+  tank: (x, w) => `<rect x="${x}" y="48" width="${w}" height="70" rx="30" fill="#eef2f7"/><path d="M${x + 22} 60H${x + w - 22}" class="ln" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${x + 1.5} 84H${x + w - 1.5}V96H${x + 1.5}Z" fill="var(--c)" stroke="none"/>`
+};
+function count_truck(n, color, load) {
+  const W = count_w(n), cx = W - 98, bw = cx - 14; let ws = ''; for (let i = 0; i < n; i++) ws += `<g class="count_h" data-i="${i}">${wheel(count_x(i), 158, 27, { n: i + 1 })}</g>`;
+  return `<svg class="count_truck" viewBox="0 0 ${W} 190" style="--c:${COLORS[color].hex}" aria-hidden="true"><ellipse cx="${W / 2}" cy="185" rx="${W / 2 - 14}" ry="5" fill="#000" opacity=".14"/><g stroke="${INK}" stroke-width="3" stroke-linejoin="round">
+    ${count_load[load](14, bw - 4)}<path d="M8 118H${cx + 4}V146H8Z" fill="#5b6376"/>${cabFront(cx)}${ws}</g></svg>`;
+}
+/* 숫자 딱지 : 누른 차례 */
+const count_badge = k => `<div class="count_b">${numGlyph(k, { color: '#fff' })}</div>`;
+function countGame() {
+  gameLoop('count', '#e6ecd2', (q, box) => {
+    const wheels = !count_wheel && Math.random() < .4, u = wheels ? '개' : '대', max = wheels ? Math.max(3, Math.min(COUNT_W, RANGE[q.lv], Math.floor(box.clientWidth / 80 - .85))) : RANGE[q.lv], min = Math.min(max - 1, wheels ? [2, 3, 4][q.lv - 1] : [1, 2, 5][q.lv - 1]);
+    let n; do n = min + rnd(max - min + 1); while (n === count_n); count_n = n; count_wheel = wheels;
+    const id = wheels ? '' : count_id = pick(COUNT_IDS.filter(k => k !== count_id)), order = [], park = el('count_park l' + q.lv); let cs = null, asking = false;
+    q.type = wheels ? 'wheels' : 'cars'; q.n = n; q.answer = [String(n)]; q.tags = [`${wheels ? '바퀴' : '자동차'} 세기: ${n}`]; q.prompt = [wheels ? COUNT_T.wheels : COUNT_T.ask(id), COUNT_T.tap]; q.hint = [COUNT_T.again];
+    park.innerHTML = wheels ? count_truck(n, pick(['red', 'blue', 'green', 'orange']), pick(Object.keys(count_load))) : ''; box.append(park); const art = $('.count_truck', park);
+    const things = [...Array(n)].map((_, i) => { const e = el('count_c' + (wheels ? ' w' : ''), wheels ? '' : `<div class="count_v">${carSVG(id)}</div>`); e.dataset.i = i; e._jit = q.lv === 2 && !wheels ? rnd(3) - 1 : 0; park.append(e); return e; });
+    const hop = e => { if (wheels) { const w = $(`.count_h[data-i="${e.dataset.i}"] .wheel`, park); wiggle(w, 'count_spin'); } else wiggle(e.firstChild, 'count_hop'); const b = $('.count_b', e); if (b) wiggle(b, 'count_pop'); };
+    const finish = async () => {
+      const last = NAT[n], all = COUNT_T.all(n, u);
+      if (q.lv === 1) return q.right([last, all], () => things.forEach(hop));
+      asking = q.locked = true; q.prompt = [q.lv === 2 ? COUNT_T.pick[u] : COUNT_T.how[u]]; /* 2단계는 모두 몇인지 들려주고 숫자를 고르게, 3단계는 듣지 않고 스스로 */
+      await Promise.all([say(q.lv === 2 ? [last, all] : last), wait(1100)]); if (!alive(q.sc) || Q !== q) return;
+      cs = cards(box, shuffle([n, ...find_others(n, RANGE[q.lv], 2)]).map(x => ({ key: x, html: find_plain(x) })), (o, c) => {
+        if (q.done) return; if (o.key === n) return q.right([COUNT_T.yes, all], () => { celebrate(cs, c); wiggle($('.fit', c), 'happy1'); things.forEach(hop); });
+        if (q.wrong() && q.wrongs === 1) say([COUNT_T.again, ...NAT.slice(1, n + 1)], i => { if (i) hop(order[i - 1]); });
+      });
+      q.nudge = () => wiggle($('.fit', cs.find(c => c.dataset.key === q.answer[0]))); q.locked = false; relayout(); if (!S.menu) q.repeat();
+    };
+    things.forEach(e => onTap(e, () => {
+      if (q.done || asking) return; let k = order.indexOf(e) + 1;
+      if (!k) { k = order.push(e); e.classList.add('on'); e.insertAdjacentHTML('beforeend', count_badge(k)); q.prompt = [COUNT_T.rest[u]]; }
+      hop(e); Snd.play('pop'); if (order.length === n) finish(); else say(NAT[k]);
+    }));
+    /* 가만히 있으면 안 센 것이 살짝 움직인다 */
+    const rep = q.repeat; q.repeat = () => { if (q.locked) return; rep.call(q); if (order.length && !asking) things.filter(e => !order.includes(e)).forEach(hop); };
+    (relayout = () => {
+      const W = box.clientWidth, H = box.clientHeight, m = 8, land = W > H * 1.1, ph = cs ? H * (land ? (wheels || n > 5 ? .46 : .42) : .5) : H; park.style.height = ph + 'px';
+      if (wheels) {
+        const V = count_w(n), k = Math.min(W / V, (ph - m * 2) / 214), x = (W - V * k) / 2, y = (ph - 190 * k) / 2 + 6 * k, r = Math.max(80, Math.min(62 * k, 150));
+        Object.assign(art.style, { left: x + 'px', top: y + 'px', width: V * k + 'px', height: 190 * k + 'px' });
+        things.forEach((e, i) => Object.assign(e.style, { left: x + count_x(i) * k - r / 2 + 'px', top: Math.min(y + 158 * k - r / 2, ph - r - 2) + 'px', width: r + 'px', height: r + 'px' }));
+      } else {
+        const c0 = Math.max(1, Math.min(n > 5 ? Math.ceil(n / 2) : n, Math.floor((W - m * 2) / 88))), rows = Math.ceil(n / c0), c = Math.ceil(n / rows), ch = Math.min((ph - m * 2) / rows, 330, rows > 1 ? (W - m * 2) / c * 1.12 : 330), cw = Math.min((W - m * 2) / c, ch * 1.55, 430), y0 = (ph - ch * rows) / 2;
+        things.forEach((e, i) => { const r = Math.floor(i / c), k = Math.min(c, n - r * c), h = Math.min(ch, cw * 1.05), jit = e._jit * Math.min(26, (ch - h) / 2, H * .05); Object.assign(e.style, { left: W / 2 + (i % c - k / 2) * cw + 'px', top: y0 + r * ch + (ch - h) / 2 + jit + 'px', width: cw + 'px', height: h + 'px' }); });
+      }
+      park.classList.toggle('ask', !!cs); if (cs) placeGrid(cs, m, ph + 6, W - 22, H - ph - 18, 14, 1.05);
+    })();
+  });
+}
+GAMES.push({
+  id: 'count', name: '세어 보기', place: '세어 보기', go: '자동차를 세러 출발!', run: () => countGame(),
+  icon: () => `<rect x="8" y="12" width="184" height="172" rx="22" fill="#8791a5"/><path d="M69 20V112M131 20V112" stroke="#fff" stroke-width="5" fill="none"/>${['#e8393f', '#ffc71f', '#31ad55'].map((c, i) => `<g transform="translate(${38 + i * 62} 68) scale(.72) rotate(-90)">${topCar(c)}</g><circle cx="${38 + i * 62}" cy="146" r="25" fill="#fff"/>${numGlyph(i + 1, { box: [22 + i * 62, 126, 32, 40] })}`).join('')}`,
+  lines: () => { const N = [...Array(10).keys()].map(i => i + 1); return [
+    { name: '세어 보기: 문제', lines: [...COUNT_IDS.map(COUNT_T.ask), COUNT_T.wheels, COUNT_T.tap, ...Object.values(COUNT_T.rest), ...Object.values(COUNT_T.how), ...Object.values(COUNT_T.pick)] }, { name: '세어 보기: 수 세기', lines: NAT.slice(1) },
+    { name: '세어 보기: 모두 몇', lines: [...N.map(n => COUNT_T.all(n, '대')), ...N.slice(1, COUNT_W).map(n => COUNT_T.all(n, '개')), COUNT_T.yes, COUNT_T.again, LOOK] }]; }
+});
+
+/* ===== 숫자 찾기 : 소리로 들은 숫자를 간판, 번호판, 지붕에서 찾는다 ===== */
+/* 숫자 모양 : 굵고 둥근 선 하나로. 1은 짧은 깃, 4는 위가 열린 모양 */
+const FIND_PATH = {
+  0: 'M50 21Q23 21 23 70Q23 119 50 119Q77 119 77 70Q77 21 50 21Z', 1: 'M37 38L54 22V119',
+  2: 'M24 47Q25 21 50 21Q76 21 76 47Q76 64 57 83L24 119H79', 3: 'M25 31Q34 21 50 21Q74 21 74 43Q74 66 47 66Q79 66 79 92Q79 119 50 119Q31 119 21 107',
+  4: 'M40 21L18 85H84M63 54V119', 5: 'M75 21H34L29 65Q38 56 52 56Q79 56 79 87Q79 119 49 119Q31 119 21 108',
+  6: 'M66 21Q23 44 23 88Q23 119 51 119Q78 119 78 91Q78 65 52 65Q33 65 24 82', 7: 'M21 21H79Q51 64 43 119',
+  8: 'M50 66Q27 60 27 43Q27 21 50 21Q73 21 73 43Q73 60 50 66Q21 73 21 95Q21 119 50 119Q79 119 79 95Q79 73 50 66Z', 9: 'M76 58Q67 75 48 75Q22 75 22 49Q22 21 49 21Q77 21 77 52Q77 96 34 119'
+};
+/* 숫자 그림. o.box = [x, y, 너비, 높이]를 주면 다른 svg 안에 그 자리로 들어간다 */
+function numGlyph(n, o = {}) {
+  const b = o.box, p = d => `<path d="${FIND_PATH[d]}"/>`;
+  return `<svg class="num num-${n} ${o.cls || ''}" viewBox="${n > 9 ? '4 0 146 140' : '0 0 100 140'}" ${b ? `x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}"` : ''} aria-hidden="true"><g fill="none" stroke="${o.color || INK}" stroke-width="19" stroke-linecap="round" stroke-linejoin="round">${n > 9 ? `<g transform="translate(-12 0)">${p(1)}</g><g transform="translate(58 0)">${p(0)}</g>` : p(n)}</g></svg>`;
+}
+/* 점 : 다섯 개씩 한 줄. 가운데 x, 첫 줄 y */
+function find_dots(n, x = 100, y = 20, s = 34, fill = '#2583ea') {
+  let d = ''; for (let i = 0; i < n; i++) { const r = Math.floor(i / 5), k = Math.min(5, n - r * 5); d += `<circle cx="${x + (i % 5 - (k - 1) / 2) * s}" cy="${y + r * s}" r="${s * .37}" fill="${fill}"/>`; }
+  return `<g class="dots" stroke="${INK}" stroke-width="2.5">${d}</g>`;
+}
+/* 숫자와 점이 있는 카드 그림 (세어 보기도 같이 쓴다) */
+const find_plain = n => `<svg viewBox="0 0 200 ${n > 5 ? 210 : 180}" aria-hidden="true">${numGlyph(n, { box: [30, 0, 140, 128] })}${find_dots(n, 100, 152)}</svg>`;
+
+const FIND = {
+  ask: n => `숫자 ${j(SINO[n], '을/를')} 찾아봐.`, yes: n => `맞아, 숫자 ${SINO[n]}!`, it: n => `그건 숫자 ${j(SINO[n], '이야/야')}.`, dots: n => `점이 ${MOD[n]} 개 있는 숫자야.`,
+  how: '자동차가 몇 대 있지?', same: '이 숫자만큼 자동차가 있는 그림을 찾아봐.', mean: n => `숫자 ${j(SINO[n], '은/는')} ${cnt(n)}라는 뜻이야.`, right: '맞아!',
+  shape: ['', '숫자 일은 길쭉한 막대기 같아.', '숫자 이는 오리처럼 생겼어.', '숫자 삼은 볼록한 데가 두 개야.', '숫자 사는 뒤집힌 의자 같아.', '숫자 오는 위가 반듯하고 배가 볼록해.', '숫자 육은 아래에 동그라미가 있어.', '숫자 칠은 위에 반듯한 지붕이 있어.', '숫자 팔은 눈사람처럼 생겼어.', '숫자 구는 위에 동그라미가 있어.', '숫자 십은 막대기 옆에 동그라미가 있어.']
+};
+/* 숫자가 붙는 곳 : 200x200 */
+const FIND_SKIN = {
+  sign: g => `<path d="M92 150H108V198H92Z" fill="#97a1b5"/><circle cx="100" cy="86" r="82" fill="#2583ea"/><circle cx="100" cy="86" r="68" fill="#fff"/>${g([56, 34, 88, 104])}`,
+  plate: g => `<path d="M30 168H62V196H30ZM138 168H170V196H138Z" fill="#3a3f4d"/><path d="M42 58L56 14Q59 4 70 4H130Q141 4 144 14L158 58Z" fill="var(--c)"/>${glass('M56 50L66 18Q67 14 72 14H128Q133 14 134 18L144 50Z')}<path d="M14 182V72Q14 50 36 50H164Q186 50 186 72V182Z" fill="var(--c)"/><circle cx="32" cy="84" r="11" fill="#fff3b0"/><circle cx="168" cy="84" r="11" fill="#fff3b0"/><rect x="51" y="58" width="98" height="118" rx="14" fill="#fff"/>${g([57, 62, 86, 110])}`,
+  roof: g => `<path d="M88 118H112V136H88Z" fill="#5b6376"/><rect x="44" y="2" width="112" height="120" rx="18" fill="#fff"/>${g([54, 7, 92, 110])}<path d="M8 184V166Q8 156 22 154L46 150L62 132H138L156 150L178 154Q192 156 192 168V184Z" fill="var(--c)"/>${glass('M56 151L68 138H96V151ZM103 138H134L145 151H103Z')}<circle cx="50" cy="182" r="16" fill="#3a3f4d"/><circle cx="50" cy="182" r="7" fill="#dfe5ee"/><circle cx="150" cy="182" r="16" fill="#3a3f4d"/><circle cx="150" cy="182" r="7" fill="#dfe5ee"/>`
+};
+const find_art = (n, skin, hex, dots) => `<svg viewBox="0 0 200 ${dots ? 240 : 200}" style="--c:${hex}" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round">${FIND_SKIN[skin](b => numGlyph(n, { box: b }))}</g>${dots ? find_dots(n, 100, 222) : ''}</svg>`;
+/* 위에서 본 차 n대 */
+function find_cars(n, hex) {
+  const c = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / c), w = 200 / Math.max(2, c), h = w * .8; let s = '';
+  for (let i = 0; i < n; i++) { const r = Math.floor(i / c), k = Math.min(c, n - r * c); s += `<g transform="translate(${100 + (i % c - (k - 1) / 2) * w} ${100 + (r - (rows - 1) / 2) * h}) scale(${w / 88})"><g class="find_c">${topCar(hex)}</g></g>`; }
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">${s}</svg>`;
+}
+let find_last = 0, find_skin = '';
+/* n과 헷갈리지 않을 만큼 떨어진 수들 */
+function find_others(n, max, k, gap = 1) {
+  const r = []; for (const x of shuffle([...Array(max).keys()].map(i => i + 1))) if (r.length < k && x !== n && [n, ...r].every(y => Math.abs(x - y) >= gap)) r.push(x);
+  return r;
+}
+function findGame() {
+  gameLoop('find', '#d9e8f7', (q, box) => {
+    const max = RANGE[q.lv], kind = q.type = q.lv < 3 ? 'num' : pick(['num', 'num', 'how', 'same']), hex = COLORS[pick(['red', 'blue', 'yellow', 'green', 'orange'])].hex;
+    let n; do n = (kind === 'num' ? 1 : 2) + rnd(max - (kind === 'num' ? 0 : 1)); while (n === find_last); find_last = n;
+    const dots = q.lv < 3, others = kind === 'same' ? find_others(n, max, 2, n > 5 ? 2 : 1) : find_others(n, max, kind === 'how' ? 2 : q.lv === 1 ? 1 + rnd(2) : q.lv + 1), ns = shuffle([n, ...others]);
+    let cs, panel = null, hint, praise;
+    const along = first => say([...first, ...NAT.slice(1, n + 1)], i => { const c = $$('.find_c', panel)[i - first.length]; if (c) wiggle(c, 'find_on'); });
+    q.answer = [String(n)]; q.tags = ['숫자 ' + n];
+    if (kind === 'num') {
+      const skin = find_skin = pick(Object.keys(FIND_SKIN).filter(k => k !== find_skin));
+      q.prompt = [FIND.ask(n)]; hint = q.lv === 1 ? FIND.dots(n) : FIND.shape[n]; praise = [FIND.yes(n)];
+      cs = ns.map(x => ({ key: x, html: find_art(x, skin, hex, dots) }));
+    } else {
+      const how = kind === 'how'; panel = el('find_panel', how ? find_cars(n, hex) : numGlyph(n)); box.append(panel);
+      q.prompt = [how ? FIND.how : FIND.same]; hint = FIND.mean(n); praise = [...(how ? [FIND.right] : [FIND.yes(n)]), COUNT_T.all(n, '대')];
+      cs = ns.map(x => ({ key: x, html: how ? `<svg viewBox="0 0 200 200" aria-hidden="true">${numGlyph(x, { box: [20, 8, 160, 184] })}</svg>` : find_cars(x, hex) }));
+    }
+    q.hint = [hint];
+    cs = cards(box, cs, (o, c) => {
+      if (q.done) return; if (o.key === n) return q.right(praise, () => { celebrate(cs, c); wiggle($('.fit', c), 'happy1'); });
+      const it = kind === 'same' ? [] : [FIND.it(o.key)];
+      if (q.wrong([...it, q.wrongs ? LOOK : hint]) && kind === 'how' && q.wrongs === 1) along([...it, COUNT_T.again]);
+    });
+    q.nudge = () => wiggle($('.fit', cs.find(c => c.dataset.key === q.answer[0])));
+    (relayout = () => {
+      const w = box.clientWidth - 22, h = box.clientHeight - 24, land = w > h * 1.1; if (!panel) return placeGrid(cs, 8, 10, w, h, 18, dots ? .85 : 1);
+      const pw = land ? w * .4 : w, ph = land ? h : h * .4; Object.assign(panel.style, { left: '8px', top: '10px', width: pw + 'px', height: ph + 'px' });
+      land ? placeGrid(cs, 26 + pw, 10, w - pw - 18, h, 18, 1) : placeGrid(cs, 8, 28 + ph, w, h - ph - 18, 14, 1);
+    })();
+  });
+}
+GAMES.push({
+  id: 'find', name: '숫자 찾기', place: '숫자 찾기', go: '숫자를 찾으러 출발!', run: () => findGame(),
+  icon: () => `<path d="M92 126H108V188H92Z" fill="#97a1b5"/><circle cx="100" cy="80" r="70" fill="#2583ea"/><circle cx="100" cy="80" r="57" fill="#fff"/>${numGlyph(3, { box: [62, 32, 76, 96] })}<g transform="translate(46 160) scale(.8)">${topCar('#e8393f')}</g><g transform="translate(154 160) scale(.8)">${topCar('#ffc71f')}</g>`,
+  lines: () => { const N = [...Array(10).keys()].map(i => i + 1), all = f => N.map(f); return [
+    { name: '숫자 찾기: 문제', lines: [...all(FIND.ask), FIND.how, FIND.same] }, { name: '숫자 찾기: 맞혔을 때', lines: [...all(FIND.yes), FIND.right, ...N.slice(1).map(n => COUNT_T.all(n, '대'))] },
+    { name: '숫자 찾기: 힌트', lines: [...FIND.shape.slice(1), ...all(FIND.it), ...N.slice(0, 3).map(FIND.dots), ...N.slice(1).map(FIND.mean), COUNT_T.again, LOOK, ...NAT.slice(1)] }]; }
+});
+
+/* ===== 짐 싣기 : 트럭 팻말의 수만큼 실어 준다 ===== */
+/* 숫자 그림 : 다른 파일의 numGlyph 를 쓰고, 없으면 글자로 */
+const load_glyph = n => typeof numGlyph === 'function' ? numGlyph(n) : `<text x="50" y="82" text-anchor="middle" font-size="${n > 9 ? 74 : 92}" font-weight="900" fill="${INK}" stroke="none" letter-spacing="-5">${n}</text>`;
+/* 점 n개 : 다섯 개씩 한 줄. (x, y)는 첫 줄 가운데, d는 점 사이 */
+const load_dots = (n, x, y, d, col = '#e8393f') => [...Array(n).keys()].map(i => { const r = Math.floor(i / 5), k = Math.min(5, n - r * 5); return `<circle cx="${(x + (i % 5 - (k - 1) / 2) * d).toFixed(1)}" cy="${y + r * d}" r="${(d * .36).toFixed(1)}" fill="${col}" stroke="none"/>`; }).join('');
+const load_ITEMS = {
+  apple: { name: '사과', max: 10, art: `<path d="M30 18Q34 6 44 6" fill="none" stroke-width="4" stroke-linecap="round"/><path d="M30 20Q42 10 52 20Q60 36 46 52Q38 60 30 54Q22 60 14 52Q0 36 8 20Q18 10 30 20Z" fill="#e8393f"/><path d="M14 30Q14 24 19 22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>` },
+  ball: { name: '공', max: 10, art: `<circle cx="30" cy="31" r="25" fill="#2583ea"/><path d="M6 25Q30 38 54 25L55 36Q30 50 5 36Z" fill="#ffc71f"/><path d="M16 18Q20 12 27 11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>` },
+  box: { name: '상자', max: 5, art: `<path d="M6 9H54V54H6Z" fill="#d79a58"/><path d="M24 10H36V53H24Z" fill="#f3dcab" stroke="none"/><path d="M6 9H54V54H6Z" fill="none"/>` },
+  rock: { name: '돌', max: 5, art: `<path d="M5 40Q1 24 16 16Q29 3 45 14Q60 22 56 40Q51 55 30 55Q9 55 5 40Z" fill="#9aa4b6"/><path d="M17 24Q25 14 36 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>` }
+};
+const load_T = {
+  ask: (k, n) => `${load_ITEMS[k].name} ${cnt(n, '개')}를 실어 줘.`, sign: '트럭에 붙은 숫자만큼 실어 줘.', yes: (k, n) => `맞아, ${load_ITEMS[k].name} ${cnt(n, '개')}!`, only: n => `숫자 ${SINO[n]}, ${cnt(n, '개')}야.`,
+  less: '아직 모자라. 더 실어 보자.', more: '너무 많아. 짐칸을 눌러서 내려 보자.', off: '하나 내렸어.', full: '자리가 다 찼어. 초록 단추를 눌러 봐.', drag: '손가락으로 끌어서 트럭에 실어 봐.', go: '출발!'
+};
+let load_last = 0;
+function load_game() {
+  gameLoop('load', '#f3dfba', (q, box) => {
+    const lv = q.lv, max = RANGE[lv], min = [1, 2, 4][lv - 1]; let n; do n = min + rnd(max - min + 1); while (n === load_last); load_last = n;
+    const k = pick(Object.keys(load_ITEMS).filter(x => load_ITEMS[x].max >= n)), art = load_ITEMS[k].art;
+    q.type = 'load'; q.answer = [k, n]; q.tags = ['수만큼 싣기: ' + n]; q.hint = [load_T.only(n)]; q.prompt = [lv === 3 && Math.random() < .4 ? load_T.sign : load_T.ask(k, n)];
+    box.insertAdjacentHTML('beforeend', `<div class="ground2"></div><div class="truck">${carSVG('dump', { cls: 'haul', vb: '0 -66 300 250' })}</div><button class="btn gobtn" aria-label="출발"><svg viewBox="0 0 60 60"><path d="M8 24H32V12L54 30L32 48V36H8Z" fill="#fff" stroke="#2b3040" stroke-width="4" stroke-linejoin="round"/></svg></button>`);
+    const truck = $('.truck', box), svg = $('svg', truck), go = $('.gobtn', box), g = c => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'g'); e.setAttribute('class', c); return e; };
+    /* 팻말 : 숫자와 점을 같이 보여 준다 */
+    const sign = g('load_sign'), cargo = g('load_cargo'), two = n > 5; $('.bodyall', svg).append(sign); $('.bodyall .bed', svg).append(cargo);
+    sign.innerHTML = `<path d="M222 38H230V56H222Z" fill="#9aa4b6"/><rect x="172" y="-62" width="108" height="102" rx="14" fill="#fff"/><svg x="${two ? 195 : 191}" y="-58" width="${two ? 62 : 70}" height="${two ? 62 : 70}" viewBox="0 0 100 100">${load_glyph(n)}</svg>${load_dots(n, 226, two ? 14 : 25, 17)}`;
+    const loaded = q.loaded = [], big = lv === 1, s = big ? 42 : 27, at = i => big ? [101 - (n * 44 - 2) / 2 + i * 44, 93] : [36 + (i % 5) * 27, 108 - Math.floor(i / 5) * 27];
+    const put = (i, body, c = '') => { const [x, y] = at(i); return `<svg class="${c}" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 60 60">${body}</svg>`; };
+    const redraw = () => { cargo.innerHTML = (big ? [...Array(n).keys()].slice(loaded.length).map(i => put(i, art, 'load_slot' + (i === loaded.length ? ' next' : ''))).join('') : '') + loaded.map((e, i) => put(i, art)).join(''); };
+    redraw();
+    const items = [...Array(n + 2)].map(() => {
+      const e = el('item', `<svg viewBox="0 0 60 60" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round">${art}</g></svg>`); e.dataset.kind = k; box.append(e);
+      onDrag(e, { can: () => !q.done && !e.classList.contains('gone'), tap: () => { if (!q.done) say(load_T.drag); },
+        drop: (x, y) => {
+          const r = truck.getBoundingClientRect(); if (q.done || x < r.left - 30 || x > r.right + 60 || y < r.top - 60 || y > r.bottom + 60) return false;
+          if (big && loaded.length === n) { say(load_T.full); wiggle(go); return false; }
+          e.classList.add('gone'); e.style.transform = ''; loaded.push(e); redraw(); Snd.play('load'); say(NAT[loaded.length] || load_T.more); if (big && loaded.length === n) wiggle(go); return true;
+        } });
+      return e;
+    });
+    onTap(truck, v => {
+      if (q.done) return; if (v.target.closest && v.target.closest('.load_sign')) return say(load_T.only(n));
+      const e = loaded.pop(); if (!e) return q.repeat(); e.classList.remove('gone'); e.style.zIndex = ''; redraw(); Snd.play('pick'); say(load_T.off); /* 뒤에 수를 붙이면 하나, 둘 세는 말처럼 들린다 */
+    });
+    q.nudge = () => { if (loaded.length > n) wiggle(truck); else if (loaded.length < n) items.filter(e => !e.classList.contains('gone')).slice(0, n - loaded.length).forEach(e => wiggle(e.firstChild)); else wiggle(go); };
+    onTap(go, () => {
+      if (q.done) return; if (!loaded.length) return q.repeat();
+      if (loaded.length !== n) return q.wrong([loaded.length < n ? load_T.less : load_T.more, load_T.only(n)]);
+      q.right([load_T.yes(k, n), load_T.go], () => setTimeout(() => { if (!truck.isConnected) return; svg.classList.add('roll'); Snd.play('go'); truck.style.transition = 'transform 2.6s ease-in'; truck.style.transform = `translateX(${box.clientWidth}px)`; }, 1900), 1300);
+    });
+    (relayout = () => {
+      const W = box.clientWidth, H = box.clientHeight, land = W > H * .95, ph = H < 420;
+      const zone = land ? { x: W * .43, w: W * .57, h: H * (ph ? .985 : .86) } : { x: 0, w: W, h: H * .47 }, pile = land ? { x: 6, y: 8, w: W * .42 - 10, h: H - 16 } : { x: 8, y: H * .48, w: W - 16, h: H * .52 - 12 };
+      const tw = Math.min(zone.w * .94, (zone.h - 8) * 1.2, 760), th = tw / 1.2, top = zone.h - 4 - th, left = zone.x + (zone.w - tw) / 2;
+      Object.assign(truck.style, { width: tw + 'px', height: th + 'px', left: left + 'px', top: top + 'px' });
+      const gr = $('.ground2', box); gr.style.top = top + th * .93 + 'px'; gr.style.height = land ? H + 'px' : th * .07 + 12 + 'px';
+      Object.assign(go.style, { left: left + tw * .29 - 44 + 'px', top: Math.max(4, top + th * .19 - 46) + 'px' }); /* 짐칸 위, 팻말 옆 */
+      const ps = Math.min(132, Math.max(80, gridFit(n + 2, pile.w, pile.h, ph ? 4 : 10, 1).s)); placeGrid(items, pile.x, pile.y, pile.w, pile.h, ph ? 4 : 10, 1);
+      items.forEach(e => { const w = parseFloat(e.style.width), h = parseFloat(e.style.height), z = Math.min(ps, w, h); Object.assign(e.style, { left: parseFloat(e.style.left) + (w - z) / 2 + 'px', top: parseFloat(e.style.top) + (h - z) / 2 + 'px', width: z + 'px', height: z + 'px' }); });
+    })();
+  });
+}
+GAMES.push({ id: 'load', name: '짐 싣기', place: '짐터', go: '짐을 실으러 출발!',
+  icon: () => `<path d="M20 36Q60 4 110 16Q180 10 188 70Q200 140 168 172Q110 196 50 178Q0 160 10 100Q8 60 20 36Z" fill="#e2b673"/><path d="M24 92H118V144H24Z" fill="#ffc71f"/><path d="M118 144V96H148Q162 98 168 120L172 144Z" fill="#ffc71f"/><path d="M130 104H146Q154 106 157 120H130Z" fill="#bfe8ff"/>${[0, 1, 2].map(i => `<svg x="${27 + i * 29}" y="62" width="30" height="30" viewBox="0 0 60 60"><g stroke-width="6">${load_ITEMS.apple.art}</g></svg>`).join('')}<circle cx="54" cy="150" r="16" fill="#3a3f4d"/><circle cx="54" cy="150" r="7" fill="#dfe5ee"/><circle cx="144" cy="150" r="16" fill="#3a3f4d"/><circle cx="144" cy="150" r="7" fill="#dfe5ee"/><rect x="122" y="30" width="54" height="54" rx="10" fill="#fff"/><svg x="129" y="34" width="40" height="40" viewBox="0 0 100 100">${load_glyph(3)}</svg>`,
+  run: load_game,
+  lines() {
+    const all = Object.entries(load_ITEMS).flatMap(([k, o]) => NAT.slice(1, o.max + 1).map((_, i) => [k, i + 1])), N = NAT.slice(1).map((_, i) => i + 1), T = load_T;
+    return [{ name: '짐 싣기: 실어 줘', lines: [T.sign, ...all.map(a => T.ask(...a))] }, { name: '짐 싣기: 맞혔을 때', lines: [T.go, ...all.map(a => T.yes(...a))] }, { name: '짐 싣기: 힌트', lines: [T.less, T.more, T.off, T.full, T.drag, ...N.map(T.only)] }, { name: '수 세기', lines: NAT.slice(1) }];
+  } });
+
+/* ===== 많고 적고 : 주차장 두 곳(세 곳)의 차를 견주기 ===== */
+const more_T = {
+  more: '어느 쪽에 자동차가 더 많을까?', less: '어느 쪽에 자동차가 더 적을까?', same: '노란 주차장이랑 자동차 수가 똑같은 곳은 어디일까?',
+  hMore: '차가 많이 있는 쪽을 봐.', hLess: '차가 조금만 있는 쪽을 봐.', hSame: '노란 주차장을 먼저 세어 봐.', here: n => `여기는 ${cnt(n)}야.`, look: '노란 주차장은 세어 보기만 하는 곳이야.',
+  yMore: n => `맞아, 여기가 더 많아. ${cnt(n)}!`, yLess: n => `맞아, 여기가 더 적어. ${cnt(n)}!`, ySame: n => `맞아, 똑같이 ${cnt(n)}야!`, extra: '이만큼 더 많아!'
+};
+let more_last = '';
+/* 단계마다 [많은 수, 적은 수] */
+const more_PAIRS = { 1: [[3, 1], [3, 1], [2, 1]], 2: [[3, 1], [4, 1], [4, 2], [5, 1], [5, 2], [5, 3]], 3: [[3, 2], [4, 3], [5, 4], [6, 5], [7, 6]] };
+function more_game() {
+  gameLoop('more', '#dcebd3', (q, box) => {
+    const lv = q.lv, r = Math.random(), type = q.type = lv === 1 ? 'more' : lv === 2 ? (r < .6 ? 'more' : 'less') : r < .36 ? 'more' : r < .68 ? 'less' : 'same';
+    let a, b; do [a, b] = pick(more_PAIRS[lv]); while (lv > 1 && a + '-' + b === more_last); more_last = a + '-' + b;
+    let ns, ans;
+    if (type === 'same') { const [s, o] = shuffle([a, b]), left = Math.random() < .5; ns = left ? [s, s, o] : [o, s, s]; ans = left ? 0 : 2; } /* 가운데가 견줄 주차장 */
+    else { ns = shuffle([a, b]); ans = ns.indexOf(type === 'more' ? a : b); }
+    const key = i => 'L' + i, movers = shuffle(CAR_IDS.filter(k => !CARS[k].fixed && k !== 'race')) /* 경주용 차는 몸에 7이 적혀 있어서 뺀다 */, hintOf = { more: more_T.hMore, less: more_T.hLess, same: more_T.hSame }[type], sample = i => type === 'same' && i === 1;
+    q.answer = [key(ans)]; q.counts = ns; q.prompt = [more_T[type]]; q.hint = [hintOf]; q.tags = [{ more: '더 많은 쪽', less: '더 적은 쪽', same: '똑같은 쪽' }[type]];
+    /* 3단계에서는 차 크기와 넓이가 답을 알려 주지 않게 마음대로 섞는다 */
+    const size = lv === 3 ? shuffle([.74, 1, .86]) : [1, 1, 1], room = lv === 3 ? shuffle([.76, 1, .88]) : [1, 1, 1];
+    const lots = ns.map((n, i) => {
+      const e = el('card more_lot' + (sample(i) ? ' sample' : ''), `<i class="more_lines"></i>`, 'button'); e.dataset.key = key(i); e.setAttribute('aria-label', '주차장'); box.append(e);
+      const cars = [...Array(n).keys()].map(c => { const v = el('more_car', carSVG(lv === 3 ? movers[(i * 3 + c) % 8] : movers[i])); v._j = [Math.random() - .5, Math.random() - .5]; e.append(v); return v; });
+      const tag = el('more_num', `<svg viewBox="0 0 100 100"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round">${load_glyph(n)}</g></svg>`); e.append(tag);
+      onTap(e, () => {
+        if (q.done) return; if (sample(i)) return say([more_T.here(n), more_T.look]);
+        if (i !== ans) { q.hint = [more_T.here(n), hintOf]; return q.wrong(); }
+        const y = { more: [more_T.yMore(n), more_T.extra], less: [more_T.yLess(n)], same: [more_T.ySame(n)] }[type];
+        q.right(y, () => { e.classList.remove('nudge'); e.classList.add('right'); if (type === 'same') lots[2 - ans].e.classList.add('dim'); q.paired = true; lay(); setTimeout(() => { if (box.isConnected) extras(); }, 1300); }, 1500);
+      });
+      return { e, cars, n };
+    });
+    const net = el('more_net'); box.append(net);
+    q.nudge = () => wiggle(lots[ans].e);
+    /* 짝이 없는 차가 살짝 뛴다 */
+    const extras = () => { if (type === 'same') return lots.forEach((l, i) => (i === 1 || i === ans) && l.cars.forEach(c => wiggle(c, 'happy'))); const m = Math.min(...ns); lots.forEach(l => l.cars.slice(m).forEach(c => { c.classList.add('extra'); wiggle(c, 'happy'); })); };
+    const lay = () => {
+      const W = box.clientWidth, H = box.clientHeight, land = W > H * .95, L = lots.length, gap = land ? 22 : 16, x0 = 8, y0 = 10, w = land ? (W - 20 - gap * (L - 1)) / L : W - 20, h = land ? H - 24 : (H - 22 - gap * (L - 1)) / L, bd = 4;
+      const top = Math.max(...ns), iw = w - bd * 2, ih = h - bd * 2, B = Math.min(72, land ? ih * .16 : iw * .17), P = [];
+      lots.forEach((l, i) => {
+        const lx = land ? x0 + i * (w + gap) : x0, ly = land ? y0 : y0 + i * (h + gap); Object.assign(l.e.style, { left: lx + 'px', top: ly + 'px', width: w + 'px', height: h + 'px' }); l.e.classList.toggle('paired', !!q.paired);
+        Object.assign($('.more_num', l.e).style, land ? { width: B + 'px', height: B + 'px', left: (iw - B) / 2 + 'px', top: '5px' } : { width: B + 'px', height: B + 'px', left: '5px', top: (ih - B) / 2 + 'px' });
+        P[i] = [];
+        if (q.paired) { /* 옆 주차장 차와 나란히 */
+          const m = 8, step = land ? Math.min((ih - B - 14 - m) / top, 150) : Math.min((iw - B - 14 - m) / top, 190), cw = land ? Math.min(iw * .72, (step - 5) * 1.63) : Math.min(step - 6, (ih - 16) * 1.63), ch = cw / 1.63;
+          l.cars.forEach((c, k) => {
+            const cx = land ? (L === 3 ? iw / 2 : i ? cw / 2 + 14 : iw - cw / 2 - 14) : B + 14 + step * (k + .5), cy = land ? B + 12 + step * (k + .5) : L === 3 ? ih / 2 : i ? ch / 2 + 12 : ih - ch / 2 - 12;
+            Object.assign(c.style, { left: cx - cw / 2 + 'px', top: cy - ch / 2 + 'px', width: cw + 'px', height: ch + 'px' }); P[i].push([lx + bd + cx, ly + bd + cy, cw / 2, ch / 2]);
+          });
+        } else {
+          const rw = (iw - 20) * (land ? Math.max(room[i], .82) : room[i]), rh = (ih - 20) * (land ? room[i] : Math.max(room[i], .82)), n = l.n, f = gridFit(Math.max(n, lv === 3 ? 4 : 2), rw, rh, 8, 1.63), cells = f.c * f.r;
+          const cw0 = (rw - 8 * (f.c - 1)) / f.c, ch0 = (rh - 8 * (f.r - 1)) / f.r, cw = Math.min(cw0, ch0 * 1.63, 240) * size[i] * (n === 1 || lv === 3 ? .92 : 1), ch = cw / 1.63, ox = (iw - rw) / 2, oy = (ih - rh) / 2;
+          l.cells = l.cells && l.cells.of === cells ? l.cells : Object.assign(shuffle([...Array(cells).keys()]), { of: cells });
+          l.cars.forEach((c, k) => { const s = l.cells[k], cx = ox + (s % f.c + .5) * (cw0 + 8) - 4, cy = oy + (Math.floor(s / f.c) + .5) * (ch0 + 8) - 4; Object.assign(c.style, { left: cx + c._j[0] * (cw0 - cw) * .8 - cw / 2 + 'px', top: cy + c._j[1] * (ch0 - ch) * .8 - ch / 2 + 'px', width: cw + 'px', height: ch + 'px' }); });
+        }
+      });
+      if (q.paired) { const [i, k] = type === 'same' ? [Math.min(1, ans), Math.max(1, ans)] : [0, 1]; net.innerHTML = `<svg width="${W}" height="${H}">${P[i].slice(0, P[k].length).map((p, m) => { const o = P[k][m]; return land ? `<path d="M${p[0] + p[2] + 3} ${p[1]}H${o[0] - o[2] - 3}"/>` : `<path d="M${p[0]} ${p[1] + p[3] + 3}V${o[1] - o[3] - 3}"/>`; }).join('')}</svg>`; net.classList.add('on'); }
+    };
+    (relayout = lay)();
+  });
+}
+GAMES.push({ id: 'more', name: '많고 적고', place: '주차장', go: '주차장으로 출발!',
+  icon: () => `<rect x="8" y="12" width="184" height="172" rx="22" fill="#cfd8e6"/><rect x="20" y="26" width="74" height="142" rx="12" fill="#6a7284"/><rect x="106" y="26" width="74" height="142" rx="12" fill="#6a7284"/>${[['#e8393f', 57, 50], ['#ffc71f', 57, 97], ['#31ad55', 57, 144], ['#2583ea', 143, 97]].map(([c, x, y]) => `<g transform="translate(${x} ${y}) scale(.74)">${topCar(c)}</g>`).join('')}`,
+  run: more_game,
+  lines() {
+    const T = more_T, N = (a, b, f) => Array.from({ length: b - a + 1 }, (_, i) => f(a + i));
+    return [{ name: '많고 적고: 묻는 말', lines: [T.more, T.less, T.same] }, { name: '많고 적고: 맞혔을 때', lines: [...N(2, 7, T.yMore), T.extra, ...N(1, 6, T.yLess), ...N(2, 7, T.ySame)] }, { name: '많고 적고: 힌트', lines: [T.hMore, T.hLess, T.hSame, T.look, ...N(1, 7, T.here)] }];
+  } });
+
+/* ===== 숫자 기차 : 칸을 차례대로 잇고, 빠진 숫자를 채우고, 거꾸로도 센다 ===== */
+const train_T = {
+  order: '기차 칸을 차례대로 이어 줘.', first: '숫자 일부터 시작!', next: n => `다음은 숫자 ${SINO[n]}!`, one: '기차 칸이 하나 빠졌어. 어떤 숫자일까?', two: '기차 칸이 두 개 빠졌어. 어떤 숫자일까?', down: '거꾸로 세는 로켓 기차야. 빠진 숫자는 뭘까?',
+  it: n => `그건 숫자 ${SINO[n]}, ${j(NAT[n], '이야/야')}.`, find: n => `숫자 ${j(SINO[n], '을/를')} 찾아봐.`, then: '그다음은 뭘까?', yes: n => `맞아, 숫자 ${SINO[n]}!`, left: '하나 더 남았어.', done: '기차가 다 이어졌어!', go: '출발!', bye: '칙칙폭폭, 잘 가!'
+};
+const train_COL = ['blue', 'yellow', 'green', 'orange', 'red'].map(c => COLORS[c].hex);
+const train_wrap = (vb, s) => `<svg viewBox="${vb}" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round">${s}</g></svg>`;
+/* 칸 하나 : 110x120. 숫자와 점, 지붕 위 등불 */
+const train_car = (n, coupled) => train_wrap('0 0 110 120', `${coupled ? '<path d="M-6 88H8M102 88H116" stroke-width="7"/>' : ''}<circle class="train_lamp" cx="55" cy="10" r="8" fill="#dfe5ee"/><path d="M4 26Q55 6 106 26V34H4Z" fill="#5b6376"/><path d="M8 34H102V96H8Z" fill="${train_COL[(n - 1) % 5]}"/><rect x="19" y="38" width="72" height="56" rx="8" fill="#fff"/><svg x="${n > 5 ? 37 : 34}" y="38" width="${n > 5 ? 36 : 42}" height="${n > 5 ? 36 : 42}" viewBox="0 0 100 100">${load_glyph(n)}</svg>${load_dots(n, 55, n > 5 ? 79 : 87, 10.5, '#5b6376')}${wheel(30, 104, 13)}${wheel(80, 104, 13)}`);
+/* 왼쪽을 보는 기관차 : 150x120. 로켓 기차는 등에 로켓을 실었다 */
+const train_engine = rocket => train_wrap('0 0 150 120', `<path d="M138 88H156" stroke-width="7"/><path d="M4 100L20 78H40V100Z" fill="#ffc71f"/>${rocket ? `<path class="train_fire" d="M104 28Q128 30 142 38Q128 46 104 48Q112 38 104 28Z" fill="#ff8629"/><path d="M92 22L108 10V66L92 54Z" fill="#2583ea"/><path d="M14 38Q34 16 60 18H98V58H60Q34 60 14 38Z" fill="#fff"/><path d="M14 38Q24 26 36 21V55Q24 50 14 38Z" fill="#e8393f"/><circle cx="58" cy="38" r="9" fill="#bfe8ff"/><path d="M22 66H140V98H22Z" fill="#e8393f"/>` : `<path class="smoke" d="M28 8Q22 -4 34 -6Q40 -16 52 -8Q62 -4 54 6Z" fill="#fff"/><path d="M30 16H52L47 40H35Z" fill="#5b6376"/><path d="M94 26H140V98H94Z" fill="#e8393f"/><path d="M88 18H146V28H88Z" fill="#5b6376"/><path d="M103 36H131V60H103Z" fill="#bfe8ff"/><path d="M26 40H94V98H26Q14 96 14 69Q14 42 26 40Z" fill="#e8393f"/><path d="M64 40H72V98H64Z" fill="#ffc71f"/><circle cx="22" cy="58" r="7" fill="#fff3b0"/>`}${wheel(42, 102, 16)}${wheel(80, 102, 16)}${wheel(120, 102, 16)}`);
+let train_last = '';
+function train_game() {
+  gameLoop('train', '#d3ecf7', (q, box) => {
+    const lv = q.lv; let type, seq, need, opts;
+    const up = n => Array.from({ length: n }, (_, i) => i + 1);
+    do {
+      type = lv === 1 ? 'order' : lv === 2 || Math.random() < .6 ? 'miss' : 'down';
+      if (type === 'order') { seq = up(3); need = up(3); opts = shuffle(need); break; }
+      const N = lv === 2 ? 5 : type === 'down' ? 3 + rnd(3) : 6 + rnd(5), two = lv === 3 && N > 3 && Math.random() < .5; seq = up(N); if (type === 'down') seq.reverse();
+      need = shuffle(seq.slice(1)).slice(0, two ? 2 : 1).sort((a, b) => seq.indexOf(a) - seq.indexOf(b)); /* 맨 앞 칸은 늘 있다 */
+      const top = Math.max(N, 4), near = shuffle(up(top).filter(x => !need.includes(x))).sort((a, b) => Math.abs(a - need[0]) + rnd(4) - Math.abs(b - need[0]) - rnd(4)); opts = shuffle([...need, ...near.slice(0, two ? 2 : 2)]);
+    } while (type + need === train_last);
+    train_last = type + need; const total = need.length; let left = [...need];
+    q.type = type; q.answer = [...need]; q.seq = seq; q.tags = type === 'order' ? ['차례대로 잇기'] : type === 'down' ? ['거꾸로 세기'] : need.map(n => '빠진 숫자: ' + n);
+    q.prompt = type === 'order' ? [train_T.order, train_T.first] : [type === 'down' ? train_T.down : total > 1 ? train_T.two : train_T.one];
+    const rep = q.repeat; q.repeat = function () { if (!q.locked) rep.call(q); };
+    /* 기차와 철길 */
+    const zone = el('train_zone'), eng = el('train_eng', train_engine(type === 'down')), rows = [0, 1].map(() => { const r = el('train_row', '<div class="train_rail"></div><div class="train_line"></div>'); zone.append(r); return r; }); box.append(zone);
+    const slots = seq.map(n => { const e = el('train_car'); e._n = n; return e; }), fill = e => { e.classList.remove('empty', 'next'); e.innerHTML = train_car(e._n, true); };
+    slots.forEach(e => { if (need.includes(e._n)) { e.classList.add('empty'); e.innerHTML = train_wrap('0 0 110 120', `<rect class="train_hole" x="6" y="24" width="98" height="78" rx="12" fill="#fff" stroke-dasharray="9 7"/>${type === 'order' ? `<svg x="28" y="34" width="54" height="54" viewBox="0 0 100 100" opacity=".22">${load_glyph(e._n)}</svg>` : ''}`); } else fill(e); });
+    const slotOf = n => slots.find(e => e._n === n), mark = () => slots.forEach(e => e.classList.toggle('next', e._n === left[0]));
+    const setHint = o => { const i = seq.indexOf(left[0]); q.hint = type === 'order' ? [train_T.it(o), train_T.find(left[0])] : [...seq.slice(Math.max(0, i - 2), i).map(x => NAT[x]), train_T.then]; };
+    let cs = [];
+    const place = o => {
+      if (q.done || q.locked) return false; const n = o.key;
+      if (type === 'order' ? n !== left[0] : !left.includes(n)) { setHint(n); q.wrong(); return false; }
+      const c = cs.find(x => x.dataset.key === String(n)); if (c.classList.contains('gone')) return false; c.classList.add('gone'); c.style.transform = ''; left = left.filter(x => x !== n); fill(slotOf(n)); wiggle(slotOf(n), 'happy1'); mark(); Snd.play('fit');
+      if (left.length) { const t = type === 'order' ? [train_T.next(left[0])] : [type === 'down' ? train_T.down : train_T.one]; q.prompt = t; say(type === 'order' ? [NAT[n], ...t] : [train_T.yes(n), train_T.left]); }
+      else finish(n);
+      return true;
+    };
+    /* 다 이으면 칸마다 등불을 켜며 센 다음 떠난다 */
+    const finish = async n => {
+      q.locked = true; q.prompt = []; cs.forEach(c => c.classList.add('gone'));
+      zone.classList.add('go'); $$('.train_line>*>svg', zone).forEach(s => s.classList.add('roll')); Snd.play('engine');
+      const head = [type === 'order' ? train_T.done : train_T.yes(n)];
+      await say([...head, ...seq.map(x => NAT[x])], i => { const e = slots[i - head.length]; if (e) { e.classList.add('lit'); wiggle(e, 'happy1'); } });
+      if (!alive(q.sc) || Q !== q) return; slots.forEach(e => e.classList.add('lit'));
+      q.right([train_T.go, train_T.bye], () => { Snd.play(type === 'down' ? 'race' : 'go'); zone.classList.add('off'); }, 900);
+    };
+    cs = opts.map(n => {
+      const c = el('card train_opt', `<div class="fit">${train_car(n)}</div>`); c.dataset.key = n; box.append(c); const o = { key: n };
+      onDrag(c, { can: () => !q.done && !q.locked && !c.classList.contains('gone'), tap: () => place(o), drop: (x, y) => { const r = zone.getBoundingClientRect(); return y < r.bottom + 10 && y > r.top - 30 && x > r.left - 30 ? place(o) : false; } });
+      return c;
+    });
+    q.nudge = () => { const c = cs.find(x => x.dataset.key === String(left[0])); if (c) wiggle($('.fit', c)); }; mark();
+    (relayout = () => {
+      const W = box.clientWidth, H = box.clientHeight, N = seq.length, tray = Math.max(92, Math.min(190, H * .3)), zh = H - tray - 26, R = 1.09, E = 1.36;
+      /* 한 줄이 너무 작으면 두 줄로 */
+      let best = null; for (const k of [N, ...up(N - 1)]) { const u = Math.min((W - 24) / Math.max(k + E, N - k), (zh - 16) / ((k < N ? 2 : 1) * R + .12), 170); if (!best || u > best.u * (best.k === N ? 1.25 : 1.001)) best = { k, u }; }
+      const { k, u } = best, two = k < N, rh = zh / (two ? 2 : 1); Object.assign(zone.style, { height: zh + 'px' });
+      rows.forEach((r, i) => {
+        r.style.display = i && !two ? 'none' : ''; const line = $('.train_line', r), kids = i ? slots.slice(k) : [eng, ...slots.slice(0, k)]; kids.forEach(x => line.append(x));
+        const h = u * R, w = kids.reduce((s, x) => s + (x === eng ? E : 1) * u, 0), first = (k + E) * u, x = two && !i ? (W - Math.max(first, (N - k) * u)) / 2 : two ? (W - Math.max(first, (N - k) * u)) / 2 : (W - w) / 2, top = i * rh + (rh - h) / 2 + (two ? 0 : zh * .06);
+        Object.assign(line.style, { left: x + 'px', top: top + 'px', width: w + 'px', height: h + 'px' }); Object.assign($('.train_rail', r).style, { top: top + h * .965 + 'px', height: Math.max(12, u * .15) + 'px' });
+        kids.forEach(e => { e.style.width = (e === eng ? E : 1) * u + 'px'; e.style.height = h + 'px'; });
+      });
+      const cw = Math.min(210, (W - 24 - 14 * (cs.length - 1)) / cs.length), cx = (W - cw * cs.length - 14 * (cs.length - 1)) / 2; cs.forEach((c, i) => Object.assign(c.style, { left: cx + i * (cw + 14) + 'px', top: H - tray - 14 + 'px', width: cw + 'px', height: tray + 'px' }));
+    })();
+  });
+}
+GAMES.push({ id: 'train', name: '숫자 기차', place: '기차역', go: '기차역으로 출발!',
+  icon: () => `<rect x="8" y="12" width="184" height="172" rx="22" fill="#d3ecf7"/><path d="M8 142H192V162Q190 184 170 184H30Q10 182 8 162Z" fill="#7ecb62"/><path d="M8 148H192" stroke="#8f5e34" stroke-width="12" stroke-dasharray="9 9"/><path d="M8 143H192" stroke="#5b6376" stroke-width="5"/><svg x="12" y="78" width="78" height="62" viewBox="0 0 150 120">${train_engine()}</svg><svg x="88" y="82" width="54" height="59" viewBox="0 0 110 120">${train_car(1, true)}</svg><svg x="137" y="82" width="54" height="59" viewBox="0 0 110 120">${train_car(2)}</svg>`,
+  run: train_game,
+  lines() {
+    const T = train_T, N = (a, b, f) => Array.from({ length: b - a + 1 }, (_, i) => f(a + i));
+    return [{ name: '숫자 기차: 묻는 말', lines: [T.order, T.first, ...N(2, 3, T.next), T.one, T.two, T.down] }, { name: '숫자 기차: 맞혔을 때', lines: [...N(1, 10, T.yes), T.left, T.done, T.go, T.bye] }, { name: '숫자 기차: 힌트', lines: [...N(1, 3, T.it), ...N(1, 3, T.find), T.then] }, { name: '수 세기', lines: NAT.slice(1) }];
+  } });
+
+/* ===== 앱이 말하는 모든 문장 (녹음 목록) ===== */
+const BYE = ['오늘은 여기까지.', '코 자자.'];
+/* 같은 문장이 여러 놀이에 있으면 먼저 나온 묶음에만 둔다. 녹음을 두 번 하지 않게 */
+function allLines() {
+  const seen = new Set(), fresh = a => a.filter(t => !seen.has(t) && seen.add(t));
+  return [{ name: '자주 하는 말', lines: [CALL, ...HELLO, ...GAMES.map(g => g.go), LOOK, ...BYE] }, ...GAMES.flatMap(g => g.lines())].map(g => ({ name: g.name, lines: fresh(g.lines) })).filter(g => g.lines.length);
+}
+
+/* ===== 화면 밖에서 이어 할 질문 ===== */
+const TALK = {
+  count: ['계단을 올라가면서 하나, 둘, 셋 같이 세어 볼까?', '장난감 차를 한 줄로 세우고 모두 몇 대인지 세어 볼까?', '접시에 있는 딸기를 손가락으로 짚으면서 세어 볼까?', '우리 차 바퀴는 모두 몇 개일까? 하나씩 만지면서 세어 볼까?'],
+  find: ['엘리베이터 단추에서 숫자 삼을 찾아볼까?', '달력에서 숫자 일이 어디 있는지 찾아볼까?', '길에서 자동차 번호판을 보고 아는 숫자를 말해 볼까?', '우리 집은 몇 층일까? 그 숫자를 같이 찾아볼까?'],
+  load: ['간식 접시에 과자 세 개만 담아 줄래?', '덤프트럭에 블록 네 개를 실어 줄래?', '숟가락을 우리 식구 수만큼 놓아 줄래?', '바구니에 귤 두 개만 넣어 줄래?'],
+  more: ['아빠 접시랑 주한이 접시 중에 어디에 과자가 더 많을까?', '빨간 차랑 파란 차 중에 뭐가 더 많을까?', '아빠 양말이랑 주한이 양말을 하나씩 짝지어 볼까? 남는 게 있을까?', '블록 두 줄을 나란히 놓으면 어느 줄이 더 적을까?'],
+  train: ['장난감 차를 기차처럼 세우고 맨 앞이 무슨 차인지 말해 볼까?', '하나, 둘 다음에는 뭘까? 번갈아 하나씩 세어 볼까?', '계단을 내려오면서 다섯부터 거꾸로 세어 볼까?', '종이에 일, 이, 삼을 쓰고 순서대로 밟아 볼까?']
+};
+const talkOf = g => TALK[g][Math.floor(Date.now() / 864e5) % TALK[g].length];
+
+/* ===== 부모 메뉴 ===== */
+let recNow = null;
+/* 들어 보기 문장 : 꾸러미에 앞의 것이 없으면 다음 것으로 */
+const SAMPLES = () => { const a = allLines().flatMap(g => g.lines); return [a.find(t => /^맞아.*세 대/.test(t)) || HELLO[1], ...HELLO]; };
+/* 지금 어떤 목소리로 말하는지 있는 그대로 */
+function voiceInfo() {
+  const v = Voice.v, p = Packs.list.find(x => x.id === Packs.cur), all = allLines().flatMap(g => g.lines), left = all.filter(t => !Rec.has(t) && !Packs.has(t)).length;
+  const dev = v ? (v.localService ? `기기 안의 한국어 음성(${v.name})을 씁니다.` : `이 기기에는 내장 한국어 음성이 없어 온라인 음성(${v.name})을 씁니다. 인터넷이 없으면 소리가 나지 않고, 읽을 문장이 음성 회사로 전송됩니다. 기기 설정에서 한국어 음성을 내려받아 주세요.`) : '이 기기에서 한국어 음성을 찾지 못했습니다. 기기 설정의 "텍스트 음성 변환(TTS)"에서 한국어 음성을 내려받거나 직접 녹음해 주세요.';
+  if (Packs.want) return '고른 목소리를 불러오는 중입니다.' + (p ? '' : ' 그동안은 기기 음성으로 말할 수 있습니다. ' + dev);
+  if (!p) return left ? dev : '모든 문장을 아빠 목소리로 말합니다.';
+  return `${j(`‘${p.name}’ 목소리`, '을/를')} 씁니다. 앱에 들어 있는 소리를 이 기기에서 바로 틀어 주므로, 읽을 문장이 밖으로 나가지 않습니다.` + (left ? ` 이 목소리에 없는 ${left}문장은 기기 음성으로 말합니다. ${dev}` : '');
+}
+function pickVoice(body) {
+  const ul = $('.voices', body), warn = $('.vwarn', body), v = Voice.v; let trying = null;
+  const all = [...Packs.list, { id: 'device', name: '기기 목소리', desc: !v ? '이 기기에서 한국어 음성을 찾지 못했습니다' : v.localService ? '이 기기에 들어 있는 한국어 음성' : '온라인 음성. 읽을 문장이 음성 회사로 전송됩니다' }];
+  ul.innerHTML = all.map(o => `<li data-id="${o.id}"><button class="vpick" role="radio"><i></i><span><b></b><small></small></span><em></em></button><button class="mbtn vtry">들어 보기</button></li>`).join('');
+  const draw = () => $$('li', ul).forEach((li, i) => {
+    const o = all[i], on = Packs.cur === o.id && !Packs.want, load = Packs.want === o.id; li.className = load ? 'load' : on ? 'on' : '';
+    $('b', li).textContent = o.name; $('small', li).textContent = o.desc; $('em', li).textContent = load ? '불러오는 중' : on ? '사용 중' : '';
+    $('.vpick', li).setAttribute('aria-checked', on); $('.vtry', li).textContent = trying === o.id ? '불러오는 중' : '들어 보기';
+  });
+  const fail = () => { warn.textContent = '목소리를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; };
+  Packs.onchange = () => { if (all.length !== Packs.list.length + 1) pickVoice(body); else draw(); }; draw();
+  ul.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return; const id = b.closest('li').dataset.id; stopRec(true); warn.textContent = '';
+    if (b.classList.contains('vpick')) { Voice.stop(); try { await Packs.use(id); } catch (_) { fail(); } return; }
+    const pk = Packs.packs.get(id); if (id !== 'device' && !(pk && pk.o)) { trying = id; draw(); }
+    const done = () => { if (trying === id) { trying = null; draw(); } };
+    if (trying === id) Packs.fetch(id).then(done, done);
+    try { await Voice.sample(id, SAMPLES()); } catch (_) { fail(); }
+  };
+}
+function openMenu() {
+  if ($('.menu')) return; S.menu = true; Voice.stop(); Snd.hush(); Snd.init();
+  const m = el('menu', `<div class="mhead"><h2>부모 메뉴</h2><nav>${['설정', '목소리', '어려워한 항목', '화면 밖 놀이'].map((t, i) => `<button data-t="${i}">${t}</button>`).join('')}</nav><button class="mclose">닫기</button></div><div class="mbody"></div>`);
+  app.append(m); const body = $('.mbody', m), tabs = $$('nav button', m);
+  const close = () => { Packs.onchange = null; stopRec(true); Voice.stop(); m.remove(); S.menu = false; if (S.over && cur.name === 'home') endScene(); };
+  $('.mclose', m).onclick = close;
+  const seg = (name, val, opts) => `<div class="seg" data-n="${name}">${opts.map(([v, t]) => `<button data-v="${v}" class="${v === val ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const views = [
+    () => {
+      const mm = Math.max(0, Math.ceil(S.left / 60));
+      body.innerHTML = `<section><h3>놀이 시간</h3>${seg('minutes', S.minutes, [[5, '5분'], [10, '10분'], [15, '15분']])}<p>${S.over ? '오늘 놀이 시간이 끝났습니다.' : `약 ${mm}분 남았습니다. 시간을 바꾸면 처음부터 다시 셉니다.`}</p><button class="mbtn again">처음부터 다시 시작</button></section>
+        <section><h3>난이도</h3>${seg('fix', S.fix, [[0, '자동'], [1, '1단계'], [2, '2단계'], [3, '3단계']])}<p>자동이면 놀이마다 2단계에서 시작합니다. 바꾼 난이도는 다음 문제부터 적용됩니다.</p><ul class="lvs">${GAMES.map(g => `<li>${g.name} <b>${level(g.id)}단계</b></li>`).join('')}</ul><p>1단계는 셋까지, 2단계는 다섯까지, 3단계는 열까지 나옵니다(많고 적고는 일곱까지). 연달아 세 번 맞히면 한 단계 오르고, 두 번 틀리면 한 단계 내려갑니다. 아이에게는 알리지 않습니다.</p></section>
+        <section><h3>소리 크기</h3><div class="volrow"><input type="range" min="0" max="100" value="${Math.round(S.vol * 100)}" aria-label="소리 크기"><button class="mbtn try">들어 보기</button></div>
+        <p class="vinfo">${voiceInfo()}</p></section>`;
+      Packs.onchange = () => { $('.vinfo', body).textContent = voiceInfo(); };
+      $$('.seg button', body).forEach(b => b.onclick = () => { const k = b.parentNode.dataset.n; S[k] = +b.dataset.v; Store.set(k, S[k]); if (k === 'minutes' && !S.over) S.left = S.minutes * 60; if (k === 'fix' && S.fix) { S.right = {}; S.wrong = {}; } views[0](); });
+      const r = $('input', body); r.oninput = () => Snd.setVol(r.value / 100); r.onchange = () => Store.set('vol', S.vol);
+      if (typeof PWA !== 'undefined') PWA.menu(body);
+      $('.try', body).onclick = () => say(SAMPLES().find(t => Rec.has(t) || Packs.has(t)) || SAMPLES()[0]);
+      $('.again', body).onclick = () => { close0(); S.left = S.minutes * 60; S.over = false; S.running = false; S.lv = { ...LV0 }; S.right = {}; S.wrong = {}; homeAt = 0; startScreen(); };
+    },
+    voiceView,
+    () => {
+      const rows = Object.entries(S.stats).map(([k, [n, w]]) => ({ g: k.split('|')[0], t: k.split('|')[1], n, w })).filter(r => r.w > 0).sort((a, b) => b.w / b.n * Math.min(1, b.n / 3) - a.w / a.n * Math.min(1, a.n / 3) || b.w - a.w);
+      body.innerHTML = `<section><h3>어려워한 항목</h3><p>한 번이라도 헷갈린 수와 문제를, 헷갈린 비율이 높은 순서로 보여 줍니다.</p>${rows.length ? `<ul class="hard">${rows.slice(0, 20).map(r => `<li><em>${TITLE[r.g]}</em><b>${r.t}</b><i><u style="width:${r.w / r.n * 100}%"></u></i><span>${r.n}번 중 ${r.w}번</span></li>`).join('')}</ul><button class="mbtn clr">기록 지우기</button>` : '<p class="none">아직 어려워한 항목이 없습니다.</p>'}</section>`;
+      const c = $('.clr', body); if (c) { let sure = false; c.onclick = () => { if (!sure) { sure = true; c.textContent = '한 번 더 누르면 지워집니다'; return; } S.stats = {}; Store.set('stats', {}); views[2](); }; }
+    },
+    () => { body.innerHTML = `<section><h3>화면 밖에서 이어 하기</h3><p>화면을 끄고 주한이에게 물어봐 주세요. 질문은 날마다 바뀝니다.</p>${GAMES.map(x => x.id).map(g => `<div class="talk ${g === S.lastGame ? 'now' : ''}"><em>${TITLE[g]}${g === S.lastGame ? ' (방금 한 놀이)' : ''}</em>${talkOf(g)}</div>`).join('')}</section>`; }
+  ];
+  const close0 = () => { Packs.onchange = null; stopRec(true); Voice.stop(); m.remove(); S.menu = false; };
+  const tab = i => { Packs.onchange = null; stopRec(true); Voice.stop(); tabs.forEach((b, k) => b.classList.toggle('on', k === i)); body.scrollTop = 0; views[i](); };
+  tabs.forEach((b, i) => b.onclick = () => tab(i)); tab(0);
+
+  function voiceView() {
+    const groups = allLines(), total = groups.reduce((s, g) => s + g.lines.length, 0), n = () => groups.reduce((s, g) => s + g.lines.filter(t => Rec.map.has(t)).length, 0);
+    body.innerHTML = `<section><h3>목소리 고르기</h3><ul class="voices" role="radiogroup" aria-label="목소리 고르기"></ul><p class="vwarn"></p></section>
+      <section><h3>아빠 목소리 녹음</h3><p><span class="cnt"></span> 녹음한 문장만 아빠 목소리로 나오고, 나머지는 위에서 고른 목소리로 나옵니다. 녹음은 이 기기 안에만 저장됩니다.</p><p class="warn"></p>
+      <select aria-label="문장 묶음">${groups.map((g, i) => `<option value="${i}">${g.name} (${g.lines.length})</option>`).join('')}</select><ul class="recs"></ul></section><input type="file" accept="audio/*" hidden>`;
+    const ul = $('.recs', body), sel = $('select', body), warn = $('.warn', body), file = $('input[type=file]', body); let fileFor = null;
+    pickVoice(body);
+    const cnt = () => { $('.cnt', body).textContent = `전체 ${total}문장 중 ${n()}문장을 녹음했습니다.`; if (!Rec.persistent) warn.textContent = '이 브라우저에서는 녹음이 저장되지 않아, 화면을 닫으면 사라집니다. README의 여는 방법을 확인해 주세요.'; };
+    const list = () => { stopRec(true); ul.innerHTML = groups[sel.value].lines.map((t, i) => `<li data-i="${i}" class="${Rec.map.has(t) ? 'has' : ''}"><span>${t}</span><button class="r">녹음</button><button class="p">듣기</button><button class="f">파일</button><button class="d">지우기</button></li>`).join(''); cnt(); };
+    sel.onchange = list; list();
+    const mark = (li, t) => { li.classList.toggle('has', Rec.map.has(t)); cnt(); };
+    ul.onclick = async e => {
+      const b = e.target.closest('button'); if (!b) return; const li = b.closest('li'), t = groups[sel.value].lines[li.dataset.i];
+      if (b.className === 'p') { stopRec(true); say(t); }
+      if (b.className === 'd') { stopRec(true); await Rec.del(t); mark(li, t); }
+      if (b.className === 'f') { stopRec(true); fileFor = [li, t]; file.value = ''; file.click(); }
+      if (b.className === 'r') {
+        if (recNow && recNow.t === t) return stopRec(); stopRec(true); Voice.stop(); warn.textContent = '';
+        if (!navigator.mediaDevices || !window.MediaRecorder) { warn.textContent = '이 브라우저에서는 바로 녹음할 수 없습니다. 기기의 녹음 앱으로 녹음한 뒤 [파일]로 넣어 주세요.'; return; }
+        const me = recNow = { t, b, li, drop: false }; b.textContent = '준비'; 
+        try {
+          const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+          me.st = st; if (recNow !== me) { st.getTracks().forEach(x => x.stop()); return; }
+          const mr = me.mr = new MediaRecorder(st), parts = []; mr.ondataavailable = v => parts.push(v.data);
+          mr.onstop = async () => { st.getTracks().forEach(x => x.stop()); clearTimeout(me.to); b.textContent = '녹음'; li.classList.remove('rec'); if (recNow === me) recNow = null; if (me.drop) return; const buf = await new Blob(parts, { type: mr.mimeType }).arrayBuffer(); await keep(li, t, buf); };
+          mr.start(); b.textContent = '멈춤'; li.classList.add('rec'); me.to = setTimeout(() => stopRec(), 12000);
+        } catch (err) { b.textContent = '녹음'; if (recNow === me) recNow = null; warn.textContent = '마이크를 쓸 수 없습니다. 마이크 권한을 허용하거나, 녹음 앱으로 만든 소리를 [파일]로 넣어 주세요.'; }
+      }
+    };
+    file.onchange = async () => { const f = file.files[0]; if (f && fileFor) await keep(...fileFor, await f.arrayBuffer()); };
+    async function keep(li, t, buf) {
+      try { await Rec.decode(buf); } catch (e) { warn.textContent = '소리를 읽지 못했습니다. 다시 녹음해 주세요.'; return; }
+      await Rec.put(t, buf); if (li.isConnected) { mark(li, t); say(t); }
+    }
+  }
+}
+function stopRec(drop) { const r = recNow; if (!r) return; recNow = null; r.drop = !!drop; if (r.mr && r.mr.state !== 'inactive') r.mr.stop(); else { if (r.st) r.st.getTracks().forEach(x => x.stop()); if (r.b) r.b.textContent = '녹음'; } }
+
+/* 잠자는 방 : 달이 보이는 창문, 장난감 차고, 침대 */
+const roomSVG = () => `<svg viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round">
+  <path d="M-900 470H1800V1400H-900Z" fill="#8a6650"/><rect x="356" y="60" width="190" height="180" rx="16" fill="#1d2550"/><circle cx="478" cy="126" r="34" fill="#ffeeb0" stroke="none"/><path d="M392 100h.1M410 190h.1M520 200h.1M430 90h.1" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M451 60V240M356 150H546" fill="none"/>
+  <ellipse cx="450" cy="566" rx="300" ry="42" fill="#5a79b8"/>
+  <path d="M224 300Q224 270 254 270H280V540H224Z" fill="#c98f52"/><path d="M640 390H676V540H640Z" fill="#c98f52"/><path d="M270 440H650V516H270Z" fill="#e8d3b4"/>
+  <path d="M276 372Q290 344 400 350Q438 356 436 400V444H276Z" fill="#fff"/>
+  <svg x="272" y="244" width="170" height="187" viewBox="0 0 200 220">${juhan({ sleep: true, h: 200 })}</svg>
+  <path d="M322 400Q470 366 640 396Q656 400 656 420V510H322Q306 450 322 400Z" fill="#2583ea"/><path d="M322 400Q400 380 440 380Q420 440 430 510H322Q306 450 322 400Z" fill="#fff"/>
+  </g><g transform="translate(510 440) scale(.8)">${topCar('#e8393f')}</g><g transform="translate(600 462) scale(.8)">${topCar('#ffc71f')}</g><g transform="translate(470 580) scale(.7)">${topCar('#31ad55')}</g></svg>`;
+
+/* ===== 끝 : 차들이 차고로 들어가고 잠든다 ===== */
+async function endScene() {
+  if (cur.name === 'end') return; S.over = true; S.running = false; clearTimeout(idleT); Q = null;
+  const n = el('end', `<div class="egar"><div class="eroof"></div><div class="ein"></div><div class="edoor"></div></div><div class="eroad"></div><div class="ecars"></div>
+    <div class="room">${roomSVG()}</div><p class="etalk"></p>`);
+  const sc = show('end', n); addGear(n); const box = $('.ecars', n), W = app.clientWidth, H = app.clientHeight;
+  const cw = Math.min(W * .2, H * .3), gx = $('.egar', n).offsetLeft; $('.etalk', n).textContent = '아빠에게: ' + talkOf(S.lastGame || 'count');
+  Snd.play('engine');
+  shuffle(CAR_IDS.filter(k => !CARS[k].fixed)).slice(0, 10).forEach((id, i) => { const c = el('ecar', carSVG(id, { cls: 'roll' })); Object.assign(c.style, { width: cw * (CARS[id].size === 'small' ? .78 : 1) + 'px', left: -cw * 1.2 + 'px' }); box.append(c);
+    c.animate([{ transform: 'none' }, { transform: `translateX(${gx + cw * 1.7}px)` }], { duration: 3000, delay: 500 + i * 620, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }); c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 2900 + i * 620, fill: 'forwards' }); });
+  await wait(4400); if (!alive(sc)) return; Snd.play('engine'); await wait(5000); if (!alive(sc)) return;
+  n.classList.add('shut'); Snd.play('door'); await wait(1900); if (!alive(sc)) return; box.remove();
+  n.classList.add('night'); Snd.play('lullaby'); await wait(1500); if (!alive(sc)) return;
+  await say(BYE); if (alive(sc)) { n.classList.add('fin1'); S.ended = true; }
+}
+
+/* ===== 설치와 인터넷 없이 쓰기 (웹앱에만 들어간다) ===== */
+const PWA = {
+  can: 'serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)),
+  /* 전체 화면 단추를 누르면 값이 달라지므로 열 때 한 번만 본다 */
+  installed: navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches,
+  ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+  ask: null, line: '', node: null, reg: null, syncing: false,
+  mount(n) { this.node = n; n.append(el('pwaline', '<b></b><span></span>')); this.draw(); },
+  /* 설치 단추는 아이가 누르지 못하게 부모 메뉴 안에만 둔다 */
+  menu(body) { const s = el('inst', '<h3>태블릿에 설치</h3><button class="mbtn">설치하기</button><p>앱처럼 홈 화면에 두고 인터넷 없이도 열 수 있습니다.</p>', 'section'); body.prepend(s); $('button', s).onclick = () => this.install(); this.draw(); },
+  draw() {
+    const n = this.node, s = $('.menu .inst'), can = !this.installed && !!this.ask; if (s) s.hidden = !can;
+    if (!n || !n.isConnected) return;
+    $('.pwaline b', n).textContent = this.can && this.ios && !this.installed ? '설치: 사파리 공유 단추 > 홈 화면에 추가' : can ? '설치: 톱니바퀴를 3초 누르면 나와요' : '';
+    $('.pwaline span', n).textContent = this.line;
+  },
+  say(t) { this.line = t; this.draw(); },
+  async install() { const a = this.ask; if (!a) return; this.ask = null; this.draw(); try { await a.prompt(); await a.userChoice; } catch (e) {} },
+  /* 서비스 워커가 이 화면을 맡을 때까지, 길어도 5초만 기다린다 */
+  async start() {
+    if (!this.can) return;
+    const sw = navigator.serviceWorker, fresh = !sw.controller; let turn = false;
+    const held = new Promise(r => sw.addEventListener('controllerchange', () => { r(); if (turn && cur.name === 'start' && !S.running && !S.menu) location.reload(); }));
+    try { this.reg = await sw.register('sw.js', { updateViaCache: 'none' }); } catch (e) { return; }
+    /* 지난번에 받아 둔 새 판은 앱을 여는 지금만 바꾼다. 노는 중에는 바꾸지 않는다 */
+    if (this.reg.waiting && !fresh) { turn = true; this.reg.waiting.postMessage({ t: 'skip' }); }
+    if (!sw.controller) await Promise.race([held, wait(5000)]);
+    sw.ready.then(() => this.sync()); addEventListener('online', () => this.sync());
+  },
+  /* 고른 목소리와 기본 목소리를 먼저, 나머지는 뒤에서 하나씩 */
+  async sync() {
+    if (this.syncing) return; this.syncing = true;
+    try {
+      const m = await (await fetch('voices/voices.json')).json(), ids = m.voices.map(v => v.id), first = [...new Set([Store.get('voice', ''), m.default])].filter(i => ids.includes(i));
+      let ok = true;
+      for (const [k, id] of first.entries()) ok = await this.pack(id, p => this.say(`목소리 내려받는 중 ${Math.floor((k + p) / first.length * 100)}%`)) && ok;
+      this.say(ok ? '인터넷 없이도 쓸 수 있어요' : '목소리를 다 받지 못했어요. 다음에 열 때 다시 받습니다.');
+      /* 처음에 못 받아 기기 음성으로 놀고 있었으면 이제 고른 목소리로 */
+      if (ok && first[0] && Packs.ready && !Packs.want && Packs.cur === 'device' && Store.get('voice', '') !== 'device') Packs.load(first[0]).catch(() => {});
+      if (ok && !(navigator.connection && navigator.connection.saveData)) for (const id of ids) if (!first.includes(id)) await this.pack(id);
+    } catch (e) {}
+    this.syncing = false;
+  },
+  pack(id, prog) {
+    return new Promise(res => {
+      const c = new MessageChannel(); let to; const end = v => { clearTimeout(to); c.port1.close(); res(v); }, arm = () => { clearTimeout(to); to = setTimeout(() => end(false), 60000); };
+      c.port1.onmessage = e => { if ('ok' in e.data) return end(e.data.ok); arm(); if (prog) prog(e.data.p); };
+      arm(); this.reg.active.postMessage({ t: 'pack', id }, [c.port2]);
+    });
+  }
+};
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.ask = e; PWA.draw(); });
+addEventListener('appinstalled', () => { PWA.installed = true; PWA.ask = null; PWA.draw(); });
+
+/* ===== 시작 ===== */
+Promise.race([Rec.open(), wait(3000)]).then(() => startScreen()); /* 녹음 저장소가 답이 없어도 시작은 한다 */
+/* 웹앱이면 설치 준비가 먼저 되어야 목소리를 두 번 내려받지 않는다 */
+(async () => { try { if (typeof PWA !== 'undefined') await PWA.start(); if (typeof Packs !== 'undefined') await Packs.init(); } catch (e) {} })();
+/* 녹음이 지워지지 않게 저장 공간을 지켜 달라고 한 번 부탁 */
+addEventListener('pointerup', () => { try { navigator.storage.persist().catch(() => {}); } catch (e) {} }, { once: true });
+/* 노는 동안에는 화면이 꺼지지 않게. 숨기거나 끝나면 놓아 준다 */
+const Awake = {
+  lock: null, busy: false,
+  async check() {
+    const want = S.running && !document.hidden && cur.name !== 'end';
+    if (!navigator.wakeLock || this.busy) return; this.busy = true;
+    try {
+      if (want && !this.lock) { const l = this.lock = await navigator.wakeLock.request('screen'); l.addEventListener('release', () => { if (this.lock === l) this.lock = null; }); }
+      else if (!want && this.lock) { const l = this.lock; this.lock = null; await l.release(); }
+    } catch (e) { this.lock = null; }
+    this.busy = false;
+  }
+};
+setInterval(() => Awake.check(), 2000); document.addEventListener('visibilitychange', () => Awake.check());
+if (location.hash === '#test') window.T = { S, Voice, Rec, Snd, CARS, GAMES, get cur() { return cur; }, get q() { return Q; }, goHome: () => goHome(), endScene: () => endScene(), lines: () => allLines() };
+</script>
+</body>
+</html>
