@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#9ad67f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="자동차 놀이">
-<meta name="app-ver" content="dbbd33306a">
+<meta name="app-ver" content="66445c7111">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3035,6 +3035,9 @@ const PWA = {
       this.say(ok ? '인터넷 없이도 쓸 수 있어요' : '목소리를 다 받지 못했어요. 다음에 열 때 다시 받습니다.');
       /* 처음에 못 받아 소리 없이 놀고 있었으면 이제 고른 목소리로 */
       if (ok && first[0] && Packs.ready && !Packs.want && Packs.cur === 'none') Packs.load(first[0]).catch(() => {});
+      /* 옛 묶음으로 말하고 있었으면 새 묶음을 받은 자리에서 바로 바꾼다 */
+      const id = Packs.cur, v = m.voices.find(x => x.id === id), old = Packs.pack;
+      if (ok && v && old && old.buf.byteLength !== v.bytes) { const q = Packs.read(id), o = await q; q.o = o; if (Packs.cur === id && Packs.pack === old) { Packs.packs.set(id, q); Packs.changed(); } }
       if (ok && !(navigator.connection && navigator.connection.saveData)) for (const id of ids) if (!first.includes(id)) await this.pack(id);
     } catch (e) {}
     this.syncing = false;

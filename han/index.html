@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffc65c">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="한글 놀이">
-<meta name="app-ver" content="5a7a82c760">
+<meta name="app-ver" content="e107442567">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -451,7 +451,7 @@ const Snd = {
   }
 };
 
-/* --- 목소리 : 아빠 녹음 > 고른 목소리 꾸러미 > 기기의 한국어 음성 --- */
+/* --- 목소리 : 아빠 녹음 > 고른 목소리 꾸러미. 기기에 든 기계 음성은 쓰지 않는다 --- */
 const Rec = {
   db: null, map: new Map(), cache: new Map(), persistent: true,
   has(text) { return this.map.has(text); },
@@ -469,7 +469,7 @@ const Rec = {
 };
 /* 목소리 꾸러미 : 파일 하나에 문장별 MP3가 들어 있다. 통째로 들고 있다가 말할 문장만 푼다 */
 const Packs = {
-  list: [], cur: 'device', want: null, ready: false, loading: null, packs: new Map(), seq: 0, onchange: null,
+  list: [], cur: 'none', want: null, ready: false, loading: null, packs: new Map(), seq: 0, onchange: null,
   init() { return this._init || (this._init = this.start()); },
   /* 목록까지만 기다리게 하고, 꾸러미는 뒤에서 읽는다 */
   async start() {
@@ -481,7 +481,7 @@ const Packs = {
       if (m) {
         this.list = m.voices.map(({ id, name, desc }) => ({ id, name, desc: desc || '' }));
         const ids = this.list.map(v => v.id), saved = Store.get('voice', null);
-        id = saved === 'device' ? null : [saved, m.default, ids[0]].find(x => ids.includes(x));
+        id = [saved, m.default, ids[0]].find(x => ids.includes(x));
       }
     } catch (e) { this.list = []; id = null; }
     if (id && !this.seq) { const w = this.loading, p = this.load(id); if (this.loading) this.loading.waited = w && w.waited; p.catch(() => {}).then(() => this.boot()); }
@@ -498,7 +498,6 @@ const Packs = {
     if (err) throw err; return true;
   },
   async use(id) {
-    if (id === 'device') { this.seq++; this.want = this.loading = null; this.cur = id; Store.set('voice', id); this.changed(); return; }
     if (!this.list.some(v => v.id === id)) throw new Error('no voice');
     if (await this.load(id)) Store.set('voice', id);
   },
@@ -537,14 +536,8 @@ function evenGain(b) {
   return b.even = r > .0005 ? Math.min(4, Math.max(.2, .1 / r)) : 1;
 }
 const Voice = {
-  v: null, tok: 0, node: null, log: [], busy: false,
-  find() {
-    if (!window.speechSynthesis) return;
-    const ko = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang));
-    /* 인터넷으로 글을 보내지 않는 기기 안 음성을 먼저 쓴다 */
-    this.v = ko.find(v => v.localService && /yuna|유나|sora|heami|sunhi/i.test(v.name)) || ko.find(v => v.localService) || ko[0] || null;
-  },
-  stop() { this.tok++; this.busy = false; if (this.node) { try { this.node.stop(); } catch (e) {} this.node = null; } if (window.speechSynthesis) speechSynthesis.cancel(); Snd.duck(false); if (this.done) { const d = this.done; this.done = null; d(); } },
+  tok: 0, node: null, log: [], busy: false,
+  stop() { this.tok++; this.busy = false; if (this.node) { try { this.node.stop(); } catch (e) {} this.node = null; } Snd.duck(false); if (this.done) { const d = this.done; this.done = null; d(); } },
   /* 문장 하나 또는 여러 개를 차례로. 끝까지 말했으면 true */
   async say(lines, each) {
     lines = [].concat(lines); this.stop(); if (document.hidden) return false; const t = this.tok; this.busy = true; Snd.duck(true); Packs.warm(lines[0]);
@@ -564,14 +557,14 @@ const Voice = {
   async one(text) {
     const t = this.tok;
     /* 목소리를 읽는 중이면 한 번만 잠깐 기다린다 */
-    const l = Packs.loading; if (l && !l.waited && !Rec.has(text)) { l.waited = true; await new Promise(res => { this.done = res; Promise.race([l, wait(2500)]).then(() => { if (this.done === res) this.done = null; res(); }); }); if (t !== this.tok) return; }
+    const l = Packs.loading; if (l && !l.waited && !Rec.has(text)) { l.waited = true; await new Promise(res => { this.done = res; Promise.race([l, wait(8000)]).then(() => { if (this.done === res) this.done = null; res(); }); }); if (t !== this.tok) return; }
     for (const src of [Rec, Packs]) {
       if (!Snd.ctx || !src.has(text)) continue;
       let b; try { b = await src.audio(text); } catch (e) { /* 못 읽으면 다음 목소리로 */ }
       if (t !== this.tok) return;
       if (b) return this.play(b);
     }
-    return this.device(text);
+    return this.quiet(text);
   },
   play(b) {
     return new Promise(res => {
@@ -582,25 +575,14 @@ const Voice = {
   /* 고른 목소리는 그대로 두고 다른 목소리로 한 문장 들어 보기 */
   async sample(id, texts) {
     this.stop(); const t = this.tok; let b = null;
-    if (id !== 'device') { const p = await Packs.fetch(id); b = await Packs.decode(p, texts.find(x => p.idx.has(x)) || p.idx.keys().next().value); }
+    { const p = await Packs.fetch(id); b = await Packs.decode(p, texts.find(x => p.idx.has(x)) || p.idx.keys().next().value); }
     if (t !== this.tok) return;
-    this.busy = true; Snd.duck(true); await (b ? this.play(b) : this.device(texts[0]));
+    this.busy = true; Snd.duck(true); await (b ? this.play(b) : this.quiet(texts[0]));
     if (t === this.tok) { this.busy = false; Snd.duck(false); }
   },
-  device(text) {
-    const guess = 500 + text.length * 165;
-    return new Promise(res => {
-      this.done = res; let to;
-      const end = () => { clearTimeout(to); if (this.done === res) this.done = null; res(); };
-      if (!this.v) this.find();
-      if (!this.v) { to = setTimeout(end, guess); return; }
-      const u = this.u = new SpeechSynthesisUtterance(text);
-      u.voice = this.v; u.lang = 'ko-KR'; u.rate = .92; u.pitch = 1.08; u.volume = Math.min(1, S.vol * 1.25); u.onend = u.onerror = end;
-      to = setTimeout(end, guess * 2.2 + 1500); speechSynthesis.speak(u);
-    });
-  }
+/* 들려줄 소리가 없으면 말할 만큼만 기다리고 넘어간다 */
+  quiet(text) { return new Promise(res => { this.done = res; setTimeout(() => { if (this.done === res) this.done = null; res(); }, 500 + text.length * (/[가-힣]/.test(text) ? 165 : 95)  ); }); }
 };
-if (window.speechSynthesis) { Voice.find(); speechSynthesis.onvoiceschanged = () => Voice.find(); }
 const say = (l, each) => Voice.say(l, each);
 
 /* --- 누르기 : 조금 미끄러져도 눌린 것으로. 두 번째 손가락은 무시 --- */
@@ -1660,15 +1642,14 @@ let recNow = null;
 const SAMPLES = () => [LOOK, HELLO[1]];
 /* 지금 어떤 목소리로 말하는지 있는 그대로 */
 function voiceInfo() {
-  const v = Voice.v, p = Packs.list.find(x => x.id === Packs.cur), all = allLines().flatMap(g => g.lines), left = all.filter(t => !Rec.has(t) && !Packs.has(t)).length;
-  const dev = v ? (v.localService ? `기기 안의 한국어 음성(${v.name})을 씁니다.` : `이 기기에는 내장 한국어 음성이 없어 온라인 음성(${v.name})을 씁니다. 인터넷이 없으면 소리가 나지 않고, 읽을 문장이 음성 회사로 전송됩니다. 기기 설정에서 한국어 음성을 내려받아 주세요.`) : '이 기기에서 한국어 음성을 찾지 못했습니다. 기기 설정의 "텍스트 음성 변환(TTS)"에서 한국어 음성을 내려받거나 직접 녹음해 주세요.';
-  if (Packs.want) return '고른 목소리를 불러오는 중입니다.' + (p ? '' : ' 그동안은 기기 음성으로 말할 수 있습니다. ' + dev);
-  if (!p) return left ? dev : '모든 문장을 아빠 목소리로 말합니다.';
-  return `${j(`‘${p.name}’ 목소리`, '을/를')} 씁니다. 앱에 들어 있는 소리를 이 기기에서 바로 틀어 주므로, 읽을 문장이 밖으로 나가지 않습니다.` + (left ? ` 이 목소리에 없는 ${left}문장은 기기 음성으로 말합니다. ${dev}` : '');
+  const p = Packs.list.find(x => x.id === Packs.cur), left = allLines().flatMap(g => g.lines).filter(t => !Rec.has(t) && !Packs.has(t)).length;
+  if (Packs.want) return '고른 목소리를 불러오는 중입니다.';
+  if (!p) return left ? '목소리를 아직 받지 못해 소리 없이 진행됩니다. 인터넷에 연결하고 앱을 다시 열어 주세요.' : '모든 문장을 아빠가 녹음한 목소리로 말합니다.';
+  return `${j(`‘${p.name}’ 목소리`, '을/를')} 씁니다. 앱에 들어 있는 소리를 이 기기에서 바로 틀어 주므로, 읽을 문장이 밖으로 나가지 않습니다.` + (left ? ` 이 목소리에 없는 문장이 ${left}개 있어 그 문장은 소리가 나지 않습니다.` : '');
 }
 function pickVoice(body) {
-  const ul = $('.voices', body), warn = $('.vwarn', body), v = Voice.v; let trying = null;
-  const all = [...Packs.list, { id: 'device', name: '기기 목소리', desc: !v ? '이 기기에서 한국어 음성을 찾지 못했습니다' : v.localService ? '이 기기에 들어 있는 한국어 음성' : '온라인 음성. 읽을 문장이 음성 회사로 전송됩니다' }];
+  const ul = $('.voices', body), warn = $('.vwarn', body); let trying = null;
+  const all = [...Packs.list];
   ul.innerHTML = all.map(o => `<li data-id="${o.id}"><button class="vpick" role="radio"><i></i><span><b></b><small></small></span><em></em></button><button class="mbtn vtry">들어 보기</button></li>`).join('');
   const draw = () => $$('li', ul).forEach((li, i) => {
     const o = all[i], on = Packs.cur === o.id && !Packs.want, load = Packs.want === o.id; li.className = load ? 'load' : on ? 'on' : '';
@@ -1676,11 +1657,11 @@ function pickVoice(body) {
     $('.vpick', li).setAttribute('aria-checked', on); $('.vtry', li).textContent = trying === o.id ? '불러오는 중' : '들어 보기';
   });
   const fail = () => { warn.textContent = '목소리를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; };
-  Packs.onchange = () => { if (all.length !== Packs.list.length + 1) pickVoice(body); else draw(); }; draw();
+  Packs.onchange = () => { if (all.length !== Packs.list.length) pickVoice(body); else draw(); }; draw();
   ul.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return; const id = b.closest('li').dataset.id; stopRec(true); warn.textContent = '';
     if (b.classList.contains('vpick')) { Voice.stop(); try { await Packs.use(id); } catch (_) { fail(); } return; }
-    const pk = Packs.packs.get(id); if (id !== 'device' && !(pk && pk.o)) { trying = id; draw(); }
+    const pk = Packs.packs.get(id); if (!(pk && pk.o)) { trying = id; draw(); }
     const done = () => { if (trying === id) { trying = null; draw(); } };
     if (trying === id) Packs.fetch(id).then(done, done);
     try { await Voice.sample(id, SAMPLES()); } catch (_) { fail(); }
@@ -1820,8 +1801,11 @@ const PWA = {
       let ok = true;
       for (const [k, id] of first.entries()) ok = await this.pack(id, p => this.say(`목소리 내려받는 중 ${Math.floor((k + p) / first.length * 100)}%`)) && ok;
       this.say(ok ? '인터넷 없이도 쓸 수 있어요' : '목소리를 다 받지 못했어요. 다음에 열 때 다시 받습니다.');
-      /* 처음에 못 받아 기기 음성으로 놀고 있었으면 이제 고른 목소리로 */
-      if (ok && first[0] && Packs.ready && !Packs.want && Packs.cur === 'device' && Store.get('voice', '') !== 'device') Packs.load(first[0]).catch(() => {});
+      /* 처음에 못 받아 소리 없이 놀고 있었으면 이제 고른 목소리로 */
+      if (ok && first[0] && Packs.ready && !Packs.want && Packs.cur === 'none') Packs.load(first[0]).catch(() => {});
+      /* 옛 묶음으로 말하고 있었으면 새 묶음을 받은 자리에서 바로 바꾼다 */
+      const id = Packs.cur, v = m.voices.find(x => x.id === id), old = Packs.pack;
+      if (ok && v && old && old.buf.byteLength !== v.bytes) { const q = Packs.read(id), o = await q; q.o = o; if (Packs.cur === id && Packs.pack === old) { Packs.packs.set(id, q); Packs.changed(); } }
       if (ok && !(navigator.connection && navigator.connection.saveData)) for (const id of ids) if (!first.includes(id)) await this.pack(id);
     } catch (e) {}
     this.syncing = false;
@@ -1840,7 +1824,7 @@ addEventListener('appinstalled', () => { PWA.installed = true; PWA.ask = null; P
 /* ===== 시작 ===== */
 Promise.race([Rec.open(), wait(3000)]).then(() => startScreen()); /* 녹음 저장소가 답이 없어도 시작은 한다 */
 /* 웹앱이면 설치 준비가 먼저 되어야 목소리를 두 번 내려받지 않는다 */
-(async () => { try { if (typeof PWA !== 'undefined') await PWA.start(); if (typeof Packs !== 'undefined') await Packs.init(); } catch (e) {} })();
+(async () => { try { if (typeof PWA !== 'undefined') await Promise.race([PWA.start(), wait(6000)]); } catch (e) {} /* 설치 준비가 안 되어도 목소리는 읽는다 */ try { if (typeof Packs !== 'undefined') await Packs.init(); } catch (e) {} })();
 /* 녹음이 지워지지 않게 저장 공간을 지켜 달라고 한 번 부탁 */
 addEventListener('pointerup', () => { try { navigator.storage.persist().catch(() => {}); } catch (e) {} }, { once: true });
 /* 노는 동안에는 화면이 꺼지지 않게. 숨기거나 끝나면 놓아 준다 */
