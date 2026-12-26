@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#a6d8f7">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="숫자 놀이">
-<meta name="app-ver" content="3d4189d665">
+<meta name="app-ver" content="4d1c10b793">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1119,6 +1119,8 @@ const RANGE = { 1: 3, 2: 5, 3: 10 };                                            
 const cnt = (n, unit = '대') => `${MOD[n]} ${unit}`;
 /* 놀이 등록 : { id, name, place, icon():svg 글, run(), lines():[{name, lines:[문장]}] } */
 const GAMES = [];
+// '일을'과 '이를'은 소리가 똑같아서 1과 2만 다르게 말한다
+const findNum = n => n === 1 ? '숫자 일, 하나를 찾아봐.' : n === 2 ? '숫자 이, 둘을 찾아봐.' : `숫자 ${j(SINO[n], '을/를')} 찾아봐.`;
 
 /* ===== 문제 틀 ===== */
 let Q = null, idleT = 0;
@@ -1308,7 +1310,7 @@ function find_dots(n, x = 100, y = 20, s = 34, fill = '#2583ea') {
 const find_plain = n => `<svg viewBox="0 0 200 ${n > 5 ? 210 : 180}" aria-hidden="true">${numGlyph(n, { box: [30, 0, 140, 128] })}${find_dots(n, 100, 152)}</svg>`;
 
 const FIND = {
-  ask: n => `숫자 ${j(SINO[n], '을/를')} 찾아봐.`, yes: n => `맞아, 숫자 ${SINO[n]}!`, it: n => `그건 숫자 ${j(SINO[n], '이야/야')}.`, dots: n => `점이 ${MOD[n]} 개 있는 숫자야.`,
+  ask: n => findNum(n), yes: n => `맞아, 숫자 ${SINO[n]}!`, it: n => `그건 숫자 ${j(SINO[n], '이야/야')}.`, dots: n => `점이 ${MOD[n]} 개 있는 숫자야.`,
   how: '자동차가 몇 대 있지?', same: '이 숫자만큼 자동차가 있는 그림을 찾아봐.', mean: n => `숫자 ${j(SINO[n], '은/는')} ${cnt(n)}라는 뜻이야.`, right: '맞아!',
   shape: ['', '숫자 일은 길쭉한 막대기 같아.', '숫자 이는 오리처럼 생겼어.', '숫자 삼은 볼록한 데가 두 개야.', '숫자 사는 뒤집힌 의자 같아.', '숫자 오는 위가 반듯하고 배가 볼록해.', '숫자 육은 아래에 동그라미가 있어.', '숫자 칠은 위에 반듯한 지붕이 있어.', '숫자 팔은 눈사람처럼 생겼어.', '숫자 구는 위에 동그라미가 있어.', '숫자 십은 막대기 옆에 동그라미가 있어.']
 };
@@ -1512,7 +1514,7 @@ GAMES.push({ id: 'more', name: '많고 적고', place: '주차장', go: '주차�
 /* ===== 숫자 기차 : 칸을 차례대로 잇고, 빠진 숫자를 채우고, 거꾸로도 센다 ===== */
 const train_T = {
   order: '기차 칸을 차례대로 이어 줘.', first: '숫자 일부터 시작!', next: n => `다음은 숫자 ${SINO[n]}!`, one: '기차 칸이 하나 빠졌어. 어떤 숫자일까?', two: '기차 칸이 두 개 빠졌어. 어떤 숫자일까?', down: '거꾸로 세는 로켓 기차야. 빠진 숫자는 뭘까?',
-  it: n => `그건 숫자 ${SINO[n]}, ${j(NAT[n], '이야/야')}.`, find: n => `숫자 ${j(SINO[n], '을/를')} 찾아봐.`, then: '그다음은 뭘까?', yes: n => `맞아, 숫자 ${SINO[n]}!`, left: '하나 더 남았어.', done: '기차가 다 이어졌어!', go: '출발!', bye: '칙칙폭폭, 잘 가!'
+  it: n => `그건 숫자 ${SINO[n]}, ${j(NAT[n], '이야/야')}.`, find: n => findNum(n), then: '그다음은 뭘까?', yes: n => `맞아, 숫자 ${SINO[n]}!`, left: '하나 더 남았어.', done: '기차가 다 이어졌어!', go: '출발!', bye: '칙칙폭폭, 잘 가!'
 };
 const train_COL = ['blue', 'yellow', 'green', 'orange', 'red'].map(c => COLORS[c].hex);
 const train_wrap = (vb, s) => `<svg viewBox="${vb}" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round">${s}</g></svg>`;
