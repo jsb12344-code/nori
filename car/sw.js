@@ -1,5 +1,5 @@
 /* 자동차 놀이 : 인터넷 없이 열기. 같은 주소의 파일만 다루고 밖으로는 아무것도 보내지 않는다 */
-const VER = '66445c7111', SHELL = ["./", "manifest.webmanifest", "voices/voices.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"], NS = 'juhan ' + new URL(registration.scope).pathname, SH = NS + ' shell ', SC = SH + VER, VC = NS + ' voices'; /* 같은 주소의 다른 앱 것을 지우지 않게 경로를 이름에 넣는다 */
+const VER = '6b47b5fd6d', SHELL = ["./", "manifest.webmanifest", "voices/voices.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"], NS = 'juhan ' + new URL(registration.scope).pathname, SH = NS + ' shell ', SC = SH + VER, VC = NS + ' voices'; /* 같은 주소의 다른 앱 것을 지우지 않게 경로를 이름에 넣는다 */
 const at = u => new URL(u, registration.scope).href;
 const key = (id, v) => at(`voices/${encodeURIComponent(id)}.pack?v=${v}`);
 const idOf = u => { const m = /\/voices\/([^/]+)\.pack$/.exec(new URL(u).pathname); return m && decodeURIComponent(m[1]); };
